@@ -56,12 +56,13 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 $env:ANDROID_HOME = 'C:\Users\jianc\AppData\Local\Android\Sdk'
 
 .\gradlew.bat testDebugUnitTest
-.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assembleRelease
 ```
 
-- Output APK: `app\build\outputs\apk\debug\app-debug.apk`
+- Output APK: `app\build\outputs\apk\release\app-release.apk` (R8 minified, resource-shrunk, non-debuggable).
+- Signing: To sign with your own release key, create a gitignored `keystore.properties` in the project root with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword` (otherwise it falls back to the local debug key for convenience).
 - Install on a tablet or Android head unit and select **AHU Dash Launcher** as the default Home app.
-- Prebuilt APKs are published on [GitHub Releases](https://github.com/jamesxunyc/ahu-dash-launcher/releases).
+- Prebuilt release APKs are published on [GitHub Releases](https://github.com/jamesxunyc/ahu-dash-launcher/releases).
 
 ---
 
