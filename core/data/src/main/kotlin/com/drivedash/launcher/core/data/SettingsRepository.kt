@@ -2,6 +2,7 @@ package com.drivedash.launcher.core.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.drivedash.launcher.core.contracts.AppLanguage
 import com.drivedash.launcher.core.contracts.AutoThemeTrigger
 import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.CustomDockButton
@@ -71,6 +72,11 @@ class SettingsRepository(context: Context) {
       val known = defaultModuleIds + defaultExtensionIds
       prefs.edit().putStringSet(KEY_KNOWN_PLUGINS, known).apply()
     }
+  }
+
+  fun setAppLanguage(language: AppLanguage) {
+    prefs.edit().putString(KEY_APP_LANGUAGE, language.name).apply()
+    _settings.value = _settings.value.copy(appLanguage = language)
   }
 
   fun setUnitSystem(unitSystem: UnitSystem) {
@@ -406,6 +412,7 @@ class SettingsRepository(context: Context) {
   }
 
   private fun loadSettings(): LauncherSettings {
+    val appLanguageName = prefs.getString(KEY_APP_LANGUAGE, AppLanguage.SYSTEM.name)
     val unitName = prefs.getString(KEY_UNIT_SYSTEM, UnitSystem.IMPERIAL.name)
     val themeName = prefs.getString(KEY_THEME_MODE, ThemeMode.AUTO.name)
     val autoThemeTriggerName = prefs.getString(KEY_AUTO_THEME_TRIGGER, AutoThemeTrigger.SUNRISE_SUNSET.name)
@@ -455,6 +462,8 @@ class SettingsRepository(context: Context) {
     val dockLabelSizeName = prefs.getString(KEY_DOCK_LABEL_SIZE, DockLabelSize.MEDIUM.name)
 
     return LauncherSettings(
+      appLanguage = runCatching { AppLanguage.valueOf(appLanguageName ?: AppLanguage.SYSTEM.name) }
+        .getOrDefault(AppLanguage.SYSTEM),
       unitSystem = runCatching { UnitSystem.valueOf(unitName ?: UnitSystem.IMPERIAL.name) }
         .getOrDefault(UnitSystem.IMPERIAL),
       themeMode = runCatching { ThemeMode.valueOf(themeName ?: ThemeMode.AUTO.name) }
@@ -490,6 +499,7 @@ class SettingsRepository(context: Context) {
     private const val PREFS_NAME = "drivedash_prefs"
     private const val KEY_PLUGINS_INITIALIZED = "plugins_initialized"
     private const val KEY_KNOWN_PLUGINS = "known_plugins"
+    private const val KEY_APP_LANGUAGE = "app_language"
     private const val KEY_UNIT_SYSTEM = "unit_system"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_AUTO_THEME_TRIGGER = "auto_theme_trigger"

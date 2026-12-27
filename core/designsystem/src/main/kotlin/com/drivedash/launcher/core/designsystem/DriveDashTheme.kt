@@ -13,10 +13,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.drivedash.launcher.core.contracts.AppLanguage
 import com.drivedash.launcher.core.contracts.ThemeMode
+import java.util.Locale
 
 @Immutable
 data class DriveDashColorPalette(
@@ -90,6 +93,10 @@ val LocalDriveDashColors = staticCompositionLocalOf { DarkCockpitColors }
 object DriveDashTheme {
   val colors: DriveDashColorPalette
     @Composable get() = LocalDriveDashColors.current
+  val strings: AppStrings
+    @Composable get() = LocalAppStrings.current
+  val locale: Locale
+    @Composable get() = LocalAppLocale.current
 }
 
 private val DriveDashTypography = Typography(
@@ -139,8 +146,14 @@ private val DriveDashTypography = Typography(
 fun DriveDashTheme(
   themeMode: ThemeMode,
   resolvedIsDark: Boolean? = null,
+  appLanguage: AppLanguage = AppLanguage.SYSTEM,
   content: @Composable () -> Unit,
 ) {
+  val configLocales = LocalConfiguration.current.locales
+  val systemLocale = if (configLocales.isEmpty) Locale.getDefault() else configLocales[0]
+  val resolvedLocale = appLanguage.toLocale(systemLocale)
+  val strings = stringsFor(appLanguage, systemLocale)
+
   val useDark = resolvedIsDark ?: when (themeMode) {
     ThemeMode.DARK -> true
     ThemeMode.LIGHT -> false
@@ -211,7 +224,11 @@ fun DriveDashTheme(
     )
   }
 
-  CompositionLocalProvider(LocalDriveDashColors provides palette) {
+  CompositionLocalProvider(
+    LocalDriveDashColors provides palette,
+    LocalAppStrings provides strings,
+    LocalAppLocale provides resolvedLocale,
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
       typography = DriveDashTypography,

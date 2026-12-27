@@ -72,6 +72,7 @@ private fun SpeedometerCard(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val speedData = context.telemetry.speed
   val unit = context.unitSystem
 
@@ -96,8 +97,8 @@ private fun SpeedometerCard(
 
   val (badgeText, badgeColor) = when (speedData.origin) {
     TelemetryOrigin.LIVE_GPS -> "GPS" to colors.success
-    TelemetryOrigin.SIMULATED -> "SIM" to colors.warning
-    TelemetryOrigin.NONE -> "WAIT" to colors.textMuted
+    TelemetryOrigin.SIMULATED -> strings.sim to colors.warning
+    TelemetryOrigin.NONE -> strings.wait to colors.textMuted
   }
 
   val unitLabel = UnitConversions.speedUnitLabel(unit)
@@ -105,7 +106,7 @@ private fun SpeedometerCard(
   val maxSpeedText = UnitConversions.formatSpeed(speedData.maxSpeedMps, unit)
   val accuracy = speedData.accuracyMeters
   val accuracyLabel = when {
-    speedData.origin == TelemetryOrigin.SIMULATED -> "DEMO"
+    speedData.origin == TelemetryOrigin.SIMULATED -> strings.speedoDemo
     accuracy != null -> "±${accuracy.roundToInt()} m"
     else -> "--"
   }
@@ -118,7 +119,7 @@ private fun SpeedometerCard(
   }
 
   CockpitCard(
-    title = "Speedometer",
+    title = strings.speedoTitle,
     badgeText = badgeText,
     badgeColor = badgeColor,
     headerIcon = Icons.Rounded.Speed,
@@ -301,9 +302,9 @@ private fun SpeedometerCard(
           Spacer(modifier = Modifier.height(6.dp))
           StatusChip(
             text = when (speedData.origin) {
-              TelemetryOrigin.SIMULATED -> "SIMULATOR ACTIVE"
-              TelemetryOrigin.LIVE_GPS -> "LIVE GPS"
-              TelemetryOrigin.NONE -> "NO GPS FIX"
+              TelemetryOrigin.SIMULATED -> strings.speedoSimActive
+              TelemetryOrigin.LIVE_GPS -> strings.speedoLiveGps
+              TelemetryOrigin.NONE -> strings.speedoNoGpsFix
             },
             color = badgeColor,
           )
@@ -317,20 +318,20 @@ private fun SpeedometerCard(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         MetricTile(
-          label = "Avg Speed",
+          label = strings.speedoAvgSpeed,
           value = avgSpeedText,
           unit = unitLabel,
           modifier = Modifier.weight(1f),
         )
         MetricTile(
-          label = "Max Speed",
+          label = strings.speedoMaxSpeed,
           value = maxSpeedText,
           unit = unitLabel,
           valueColor = speedColor,
           modifier = Modifier.weight(1f),
         )
         MetricTile(
-          label = "Accuracy",
+          label = strings.speedoAccuracy,
           value = accuracyLabel,
           modifier = Modifier.weight(1f),
         )

@@ -50,24 +50,25 @@ class RadioNowPlayingModule(
   @Composable
   override fun Content(context: DashboardContext, modifier: Modifier) {
     val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
     val state by radioTuner.radioState.collectAsState()
 
     val (badgeText, badgeColor) = when {
-      state.isMuted -> "MUTED" to colors.danger
-      state.band == RadioBand.STREAM && state.isPlayingStream -> "LIVE" to colors.success
-      state.band == RadioBand.STREAM && state.isBuffering -> "BUFFER" to colors.warning
+      state.isMuted -> strings.muted.uppercase() to colors.danger
+      state.band == RadioBand.STREAM && state.isPlayingStream -> strings.live to colors.success
+      state.band == RadioBand.STREAM && state.isBuffering -> strings.radioBuffering to colors.warning
       else -> state.band.name to colors.secondary
     }
 
     CockpitCard(
-      title = "FM / Radio",
+      title = strings.radioCardTitle,
       badgeText = badgeText,
       badgeColor = badgeColor,
       headerIcon = Icons.Rounded.Radio,
       accentTint = colors.secondary,
       headerTrailing = {
         CockpitPillButton(
-          text = "Tuner",
+          text = strings.radioTuner,
           selected = false,
           onClick = { context.actions.onOpenExtension(extensionId) },
         )
@@ -101,7 +102,7 @@ class RadioNowPlayingModule(
               )
             }
             Text(
-              text = state.rdsText.ifBlank { "${state.band.name} Tuner" },
+              text = state.rdsText.ifBlank { "${state.band.name} ${strings.radioTuner}" },
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
               maxLines = 1,
@@ -120,7 +121,7 @@ class RadioNowPlayingModule(
               modifier = Modifier.weight(1f),
             )
             CockpitPillButton(
-              text = if (state.isMuted) "Unmute" else "Mute",
+              text = if (state.isMuted) strings.unmute else strings.mute,
               selected = state.isMuted,
               accentColor = colors.danger,
               onClick = { radioTuner.toggleMute() },
@@ -136,7 +137,7 @@ class RadioNowPlayingModule(
         } else {
           Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-              text = state.stationName.ifBlank { "Internet Radio" },
+              text = state.stationName.ifBlank { strings.radioInternetRadio },
               style = MaterialTheme.typography.headlineMedium.copy(
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
@@ -146,7 +147,7 @@ class RadioNowPlayingModule(
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              text = state.errorMessage ?: state.rdsText.ifBlank { "Live Stream" },
+              text = state.errorMessage ?: state.rdsText.ifBlank { strings.radioLiveStream },
               style = MaterialTheme.typography.bodySmall,
               color = if (state.errorMessage != null) colors.warning else colors.textMuted,
               maxLines = 1,
@@ -159,7 +160,7 @@ class RadioNowPlayingModule(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             CockpitPillButton(
-              text = if (state.isPlayingStream || state.isBuffering) "Stop" else "Play",
+              text = if (state.isPlayingStream || state.isBuffering) strings.stop else strings.play,
               selected = state.isPlayingStream,
               accentColor = if (state.isPlayingStream) colors.danger else colors.success,
               onClick = {
@@ -173,7 +174,7 @@ class RadioNowPlayingModule(
               modifier = Modifier.weight(1.2f),
             )
             CockpitPillButton(
-              text = if (state.isMuted) "Unmute" else "Mute",
+              text = if (state.isMuted) strings.unmute else strings.mute,
               selected = state.isMuted,
               accentColor = colors.warning,
               onClick = { radioTuner.toggleMute() },

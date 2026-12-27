@@ -214,6 +214,7 @@ class MainActivity : ComponentActivity() {
       DriveDashTheme(
         themeMode = uiState.settings.themeMode,
         resolvedIsDark = resolvedTheme.isDark,
+        appLanguage = uiState.settings.appLanguage,
       ) {
         LauncherShellScreen(
           uiState = uiState,
@@ -248,6 +249,7 @@ class MainActivity : ComponentActivity() {
           onToggleDemoMode = viewModel::toggleDemoMode,
           onToggleThemeMode = viewModel::toggleThemeMode,
           onToggleUnitSystem = viewModel::toggleUnitSystem,
+          onSetAppLanguage = viewModel::setAppLanguage,
           onSetUnitSystem = viewModel::setUnitSystem,
           onSetThemeMode = viewModel::setThemeMode,
           onSetAutoThemeTrigger = viewModel::setAutoThemeTrigger,

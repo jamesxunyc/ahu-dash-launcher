@@ -56,6 +56,7 @@ private fun TripTrackerCard(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val trip = context.telemetry.trip
   val activeTrip = trip.activeTrip
   val unit = context.unitSystem
@@ -72,14 +73,14 @@ private fun TripTrackerCard(
   }
 
   CockpitCard(
-    title = "Trip Tracker",
-    badgeText = if (trip.activeSlot == TripSlot.TRIP_A) "TRIP A" else "TRIP B",
+    title = strings.tripTitle,
+    badgeText = if (trip.activeSlot == TripSlot.TRIP_A) strings.tripA else strings.tripB,
     badgeColor = colors.primary,
     headerIcon = Icons.Rounded.Timeline,
     accentTint = colors.primary,
     headerTrailing = {
       CockpitPillButton(
-        text = if (confirmReset) "Confirm?" else "Reset",
+        text = if (confirmReset) strings.confirmQuestion else strings.reset,
         selected = confirmReset,
         accentColor = colors.danger,
         onClick = {
@@ -151,19 +152,19 @@ private fun TripTrackerCard(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         MetricTile(
-          label = "Drive Time",
+          label = strings.tripDriveTime,
           value = UnitConversions.formatDuration(activeTrip.elapsedMovingMs),
           modifier = Modifier.weight(1.25f),
         )
         MetricTile(
-          label = "Avg",
+          label = strings.tripAvg,
           value = UnitConversions.formatSpeed(activeTrip.averageSpeedMps, unit),
           unit = speedUnit,
           valueColor = colors.primary,
           modifier = Modifier.weight(0.95f),
         )
         MetricTile(
-          label = "Odometer",
+          label = strings.tripOdometer,
           value = UnitConversions.formatDistance(trip.odometerMeters, unit),
           unit = distanceUnit,
           modifier = Modifier.weight(1.1f),

@@ -78,6 +78,7 @@ class Obd2DockExtension(
   @Composable
   override fun PanelContent(context: DashboardContext, onClose: () -> Unit, modifier: Modifier) {
     val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
     val scope = rememberCoroutineScope()
     val hasPermission by obd2Adapter.hasBluetoothPermission.collectAsState()
     val pairedDevices by obd2Adapter.pairedDevices.collectAsState()
@@ -109,10 +110,10 @@ class Obd2DockExtension(
     val tempUnit = UnitConversions.temperatureUnitLabel(unit)
     val speedUnit = UnitConversions.speedUnitLabel(unit)
     val (badgeText, badgeColor) = when (obd2.connectionState) {
-      Obd2ConnectionState.CONNECTED -> "CONNECTED" to colors.success
-      Obd2ConnectionState.SIMULATED -> "SIMULATED" to colors.warning
-      Obd2ConnectionState.CONNECTING -> "CONNECTING" to colors.primary
-      else -> "DISCONNECTED" to colors.textMuted
+      Obd2ConnectionState.CONNECTED -> strings.obd2Connected to colors.success
+      Obd2ConnectionState.SIMULATED -> strings.obd2Simulated to colors.warning
+      Obd2ConnectionState.CONNECTING -> strings.obd2Pairing to colors.primary
+      else -> strings.obd2Disconnected to colors.textMuted
     }
 
     Column(
@@ -152,14 +153,14 @@ class Obd2DockExtension(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Text(
-                text = "Bluetooth ELM327 OBD2",
+                text = strings.obd2PanelTitle,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
               )
               StatusChip(text = badgeText, color = badgeColor)
             }
             Text(
-              text = obd2.statusMessage ?: "Pair your ELM327 adapter in Android Bluetooth settings, then tap Connect",
+              text = obd2.statusMessage ?: strings.obd2PairHint,
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
               maxLines = 1,
@@ -167,7 +168,7 @@ class Obd2DockExtension(
             )
           }
         }
-        CockpitPillButton(text = "Close", selected = false, onClick = onClose)
+        CockpitPillButton(text = strings.close, selected = false, onClick = onClose)
       }
 
       Row(
@@ -191,13 +192,13 @@ class Obd2DockExtension(
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Text(
-              text = "PAIRED ADAPTERS",
+              text = strings.obd2PairedAdapters,
               style = MaterialTheme.typography.labelLarge,
               color = colors.primary,
             )
             if (hasPermission) {
               CockpitPillButton(
-                text = "Refresh",
+                text = strings.refresh,
                 selected = false,
                 onClick = { scope.launch { obd2Adapter.refreshPairedDevices() } },
               )
@@ -207,12 +208,12 @@ class Obd2DockExtension(
           if (!hasPermission) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
               Text(
-                text = "Bluetooth permission is required to list paired ELM327 adapters and open an SPP diagnostics stream.",
+                text = strings.obd2BtPermissionHint,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
               )
               CockpitPillButton(
-                text = "Grant Bluetooth Access",
+                text = strings.obd2GrantBt,
                 selected = true,
                 onClick = context.actions.onRequestBluetoothPermission,
                 modifier = Modifier.fillMaxWidth(),
@@ -220,7 +221,7 @@ class Obd2DockExtension(
             }
           } else if (pairedDevices.isEmpty()) {
             Text(
-              text = "No paired Bluetooth devices found. Pair your ELM327 reader in Android Settings first.",
+              text = strings.obd2NoPaired,
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
             )
@@ -279,7 +280,7 @@ class Obd2DockExtension(
                     )
                   }
                   StatusChip(
-                    text = if (isConnected) "DISCONNECT" else "CONNECT",
+                    text = if (isConnected) strings.obd2Disconnect else strings.obd2Connect.uppercase(),
                     color = if (isConnected) colors.danger else colors.primary,
                   )
                 }
@@ -301,7 +302,7 @@ class Obd2DockExtension(
           verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           Text(
-            text = "LIVE ENGINE PIDS",
+            text = strings.obd2LivePids,
             style = MaterialTheme.typography.labelLarge,
             color = colors.primary,
           )
@@ -324,13 +325,13 @@ class Obd2DockExtension(
               modifier = Modifier.weight(1f),
             )
             MetricTile(
-              label = "OBD Speed",
+              label = strings.obd2ObdSpeed,
               value = obdSpeedMps?.let { UnitConversions.formatSpeed(it, unit) } ?: "--",
               unit = speedUnit,
               modifier = Modifier.weight(1f),
             )
             MetricTile(
-              label = "Coolant",
+              label = strings.obd2Coolant,
               value = coolantC?.let { UnitConversions.formatTemperature(it, unit) } ?: "--",
               unit = tempUnit,
               progress = coolantC?.let { ((it - 40.0) / 80.0).toFloat() },
@@ -341,7 +342,7 @@ class Obd2DockExtension(
 
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             MetricTile(
-              label = "Battery",
+              label = strings.obd2Battery,
               value = batteryV?.let { String.format(Locale.US, "%.1f", it) } ?: "--",
               unit = "V",
               progress = batteryV?.let { (it - 11.0f) / 4.0f },
@@ -349,7 +350,7 @@ class Obd2DockExtension(
               modifier = Modifier.weight(1f),
             )
             MetricTile(
-              label = "Throttle",
+              label = strings.obd2Throttle,
               value = throttlePct?.let { "${it.roundToInt()}" } ?: "--",
               unit = "%",
               progress = throttlePct?.let { it / 100f },
@@ -357,7 +358,7 @@ class Obd2DockExtension(
               modifier = Modifier.weight(1f),
             )
             MetricTile(
-              label = "Fuel / Load",
+              label = strings.obd2FuelLoad,
               value = fuelPct?.let { "${it.roundToInt()}%" } ?: (loadPct?.let { "${it.roundToInt()}%" } ?: "--"),
               progress = (fuelPct ?: loadPct)?.let { it / 100f },
               progressColor = colors.accentIndigo,
@@ -367,20 +368,20 @@ class Obd2DockExtension(
 
           Spacer(modifier = Modifier.size(4.dp))
           Text(
-            text = "DIAGNOSTIC TROUBLE CODES (MODE 03 / 04)",
+            text = strings.obd2DtcHeader,
             style = MaterialTheme.typography.labelLarge,
             color = colors.primary,
           )
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             CockpitPillButton(
-              text = "Scan DTCs",
+              text = strings.obd2ScanDtcs,
               selected = true,
               onClick = {
                 scope.launch {
                   val res = obd2Adapter.readDtcs()
                   dtcFeedback = res.fold(
                     onSuccess = { codes ->
-                      if (codes.isEmpty()) "No active fault codes." else "Found: ${codes.joinToString(", ")}"
+                      if (codes.isEmpty()) strings.obd2NoFaults else "DTC: ${codes.joinToString(", ")}"
                     },
                     onFailure = { it.message ?: "Scan failed" },
                   )
@@ -389,7 +390,7 @@ class Obd2DockExtension(
               modifier = Modifier.weight(1f),
             )
             CockpitPillButton(
-              text = if (confirmClear) "Tap to Confirm Clear" else "Clear DTCs",
+              text = if (confirmClear) strings.obd2ConfirmClear else strings.obd2ClearDtcs,
               selected = confirmClear,
               accentColor = colors.danger,
               onClick = {
@@ -398,7 +399,7 @@ class Obd2DockExtension(
                   scope.launch {
                     val res = obd2Adapter.clearDtcs()
                     dtcFeedback = res.fold(
-                      onSuccess = { "Fault codes cleared (Mode 04)." },
+                      onSuccess = { strings.obd2ClearedMsg },
                       onFailure = { it.message ?: "Clear failed" },
                     )
                   }
@@ -411,9 +412,9 @@ class Obd2DockExtension(
           }
 
           val displayMsg = dtcFeedback ?: if (obd2.dtcs.isNotEmpty()) {
-            "Active codes: ${obd2.dtcs.joinToString(", ")}"
+            "DTC: ${obd2.dtcs.joinToString(", ")}"
           } else {
-            "Connect your ELM327 reader to scan or clear check-engine fault codes."
+            strings.obd2ConnectDtcHint
           }
           Text(
             text = displayMsg,

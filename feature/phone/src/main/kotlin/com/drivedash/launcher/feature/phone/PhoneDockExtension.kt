@@ -74,6 +74,7 @@ class PhoneDockExtension(
   @Composable
   override fun PanelContent(context: DashboardContext, onClose: () -> Unit, modifier: Modifier) {
     val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
     val state by phoneController.phoneState.collectAsState()
     var dialInput by remember { mutableStateOf("") }
     var showRecents by remember { mutableStateOf(false) }
@@ -134,16 +135,16 @@ class PhoneDockExtension(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Text(
-                text = "Hands-Free Phone",
+                text = strings.phonePanelTitle,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
               )
               StatusChip(
                 text = when {
-                  state.callState == CallState.RINGING -> "INCOMING"
-                  state.callState == CallState.ACTIVE -> "ON CALL"
-                  state.isConnected -> "BT CONNECTED"
-                  else -> "STANDBY"
+                  state.callState == CallState.RINGING -> strings.phoneIncoming
+                  state.callState == CallState.ACTIVE -> strings.phoneOnCall
+                  state.isConnected -> strings.phoneBtConnected
+                  else -> strings.phoneStandby
                 },
                 color = when {
                   state.callState == CallState.RINGING -> colors.warning
@@ -155,7 +156,7 @@ class PhoneDockExtension(
             Text(
               text = state.deviceName?.let { "Bluetooth HFP: $it" }
                 ?: state.statusMessage
-                ?: "Pair a phone via Bluetooth HFP or use device calling",
+                ?: strings.phonePairHint,
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
               maxLines = 1,
@@ -163,7 +164,7 @@ class PhoneDockExtension(
             )
           }
         }
-        CockpitPillButton(text = "Close", selected = false, onClick = onClose)
+        CockpitPillButton(text = strings.close, selected = false, onClick = onClose)
       }
 
       Row(
@@ -211,14 +212,14 @@ class PhoneDockExtension(
 
               Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 CockpitPillButton(
-                  text = if (state.isMuted) "Muted" else "Mute",
+                  text = if (state.isMuted) strings.muted else strings.mute,
                   selected = state.isMuted,
                   accentColor = colors.warning,
                   onClick = { phoneController.toggleMute() },
                   modifier = Modifier.weight(1f),
                 )
                 CockpitPillButton(
-                  text = if (state.isSpeakerOn) "Speaker On" else "Speaker",
+                  text = if (state.isSpeakerOn) strings.phoneSpeakerOn else strings.phoneSpeaker,
                   selected = state.isSpeakerOn,
                   onClick = { phoneController.toggleSpeaker() },
                   modifier = Modifier.weight(1f),
@@ -228,7 +229,7 @@ class PhoneDockExtension(
               Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 if (state.callState == CallState.RINGING) {
                   CockpitPillButton(
-                    text = "Answer",
+                    text = strings.phoneAnswer,
                     selected = true,
                     accentColor = colors.success,
                     onClick = { phoneController.answerCall() },
@@ -236,7 +237,7 @@ class PhoneDockExtension(
                   )
                 }
                 CockpitPillButton(
-                  text = "Hang Up",
+                  text = strings.phoneHangUp,
                   selected = true,
                   accentColor = colors.danger,
                   onClick = { phoneController.hangUp() },
@@ -258,7 +259,7 @@ class PhoneDockExtension(
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Text(
-                text = dialInput.ifEmpty { "Enter number" },
+                text = dialInput.ifEmpty { strings.phoneEnterNumber },
                 style = MaterialTheme.typography.titleMedium.copy(
                   fontSize = 22.sp,
                   fontWeight = FontWeight.Bold,
@@ -344,7 +345,7 @@ class PhoneDockExtension(
                     modifier = Modifier.size(22.dp),
                   )
                   Text(
-                    text = "Call",
+                    text = strings.phoneCall,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (dialInput.isNotBlank()) Color.White else colors.textMuted,
                   )
@@ -390,19 +391,19 @@ class PhoneDockExtension(
           ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
               CockpitPillButton(
-                text = "Favorites",
+                text = strings.phoneFavorites,
                 selected = !showRecents,
                 onClick = { showRecents = false },
               )
               CockpitPillButton(
-                text = "Recents",
+                text = strings.phoneRecents,
                 selected = showRecents,
                 onClick = { showRecents = true },
               )
             }
             if (!showRecents) {
               CockpitPillButton(
-                text = if (addingFavorite) "Cancel" else "+ Add",
+                text = if (addingFavorite) strings.cancel else strings.phoneAdd,
                 selected = addingFavorite,
                 onClick = { addingFavorite = !addingFavorite },
               )
@@ -411,7 +412,7 @@ class PhoneDockExtension(
 
           if (!state.hasPhonePermissions) {
             CockpitPillButton(
-              text = "Grant Phone & Call Log Permissions",
+              text = strings.phoneGrantPerms,
               selected = true,
               accentColor = colors.warning,
               onClick = context.actions.onRequestPhonePermissions,
@@ -424,7 +425,7 @@ class PhoneDockExtension(
               OutlinedTextField(
                 value = favName,
                 onValueChange = { favName = it },
-                label = { Text("Name") },
+                label = { Text(strings.radioName) },
                 singleLine = true,
                 colors = textFieldColors,
                 modifier = Modifier.weight(1f),
@@ -432,13 +433,13 @@ class PhoneDockExtension(
               OutlinedTextField(
                 value = favNumber,
                 onValueChange = { favNumber = it },
-                label = { Text("Number") },
+                label = { Text(strings.phoneNumber) },
                 singleLine = true,
                 colors = textFieldColors,
                 modifier = Modifier.weight(1.1f),
               )
               CockpitPillButton(
-                text = "Save",
+                text = strings.save,
                 selected = true,
                 accentColor = colors.success,
                 onClick = {
@@ -506,7 +507,7 @@ class PhoneDockExtension(
               if (state.favorites.isEmpty()) {
                 item {
                   Text(
-                    text = "No quick-dial favorites yet. Tap + Add to save a contact for one-tap calling.",
+                    text = strings.phoneNoFavorites,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textMuted,
                     modifier = Modifier.padding(12.dp),
@@ -554,9 +555,9 @@ class PhoneDockExtension(
                 item {
                   Text(
                     text = if (state.hasPhonePermissions) {
-                      "No recent calls found."
+                      strings.phoneNoRecents
                     } else {
-                      "Grant Phone & Call Log permissions to display recent calls."
+                      strings.phoneNoRecentsPerm
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textMuted,

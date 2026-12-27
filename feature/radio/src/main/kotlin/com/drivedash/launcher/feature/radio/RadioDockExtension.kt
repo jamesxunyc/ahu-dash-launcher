@@ -83,6 +83,7 @@ class RadioDockExtension(
   @Composable
   override fun PanelContent(context: DashboardContext, onClose: () -> Unit, modifier: Modifier) {
     val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
     val state by radioTuner.radioState.collectAsState()
     var addingStream by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
@@ -132,14 +133,14 @@ class RadioDockExtension(
             modifier = Modifier.size(30.dp),
           )
           Text(
-            text = "Radio Tuner",
+            text = strings.radioPanelTitle,
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             color = colors.textPrimary,
           )
           if (state.band == RadioBand.STREAM && state.isPlayingStream) {
-            StatusChip(text = "LIVE", color = colors.success)
+            StatusChip(text = strings.live, color = colors.success)
           } else if (state.band == RadioBand.STREAM && state.isBuffering) {
-            StatusChip(text = "BUFFERING", color = colors.warning)
+            StatusChip(text = strings.radioBuffering, color = colors.warning)
           }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -151,7 +152,7 @@ class RadioDockExtension(
               onClick = { radioTuner.setBand(band) },
             )
           }
-          CockpitPillButton(text = "Close", selected = false, onClick = onClose)
+          CockpitPillButton(text = strings.close, selected = false, onClick = onClose)
         }
       }
 
@@ -240,32 +241,32 @@ class RadioDockExtension(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               CockpitPillButton(
-                text = "Seek",
+                text = strings.radioSeek,
                 selected = false,
                 onClick = { radioTuner.seekDown() },
                 modifier = Modifier.weight(1f),
               )
               CockpitPillButton(
-                text = "− Step",
+                text = strings.radioStepDown,
                 selected = false,
                 onClick = { radioTuner.stepDown() },
                 modifier = Modifier.weight(1f),
               )
               CockpitPillButton(
-                text = if (state.isMuted) "Muted" else "Mute",
+                text = if (state.isMuted) strings.muted else strings.mute,
                 selected = state.isMuted,
                 accentColor = colors.danger,
                 onClick = { radioTuner.toggleMute() },
                 modifier = Modifier.weight(1f),
               )
               CockpitPillButton(
-                text = "+ Step",
+                text = strings.radioStepUp,
                 selected = false,
                 onClick = { radioTuner.stepUp() },
                 modifier = Modifier.weight(1f),
               )
               CockpitPillButton(
-                text = "Seek",
+                text = strings.radioSeek,
                 selected = false,
                 onClick = { radioTuner.seekUp() },
                 modifier = Modifier.weight(1f),
@@ -345,7 +346,7 @@ class RadioDockExtension(
                 )
               }
               Text(
-                text = state.stationName.ifBlank { "Internet Radio" },
+                text = state.stationName.ifBlank { strings.radioInternetRadio },
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
                 maxLines = 2,
@@ -360,7 +361,7 @@ class RadioDockExtension(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
               CockpitPillButton(
-                text = if (state.isPlayingStream || state.isBuffering) "Stop" else "Play",
+                text = if (state.isPlayingStream || state.isBuffering) strings.stop else strings.play,
                 selected = state.isPlayingStream,
                 accentColor = if (state.isPlayingStream) colors.danger else colors.success,
                 onClick = {
@@ -374,7 +375,7 @@ class RadioDockExtension(
                 modifier = Modifier.weight(1f),
               )
               CockpitPillButton(
-                text = if (state.isMuted) "Unmute" else "Mute",
+                text = if (state.isMuted) strings.unmute else strings.mute,
                 selected = state.isMuted,
                 accentColor = colors.warning,
                 onClick = { radioTuner.toggleMute() },
@@ -399,12 +400,12 @@ class RadioDockExtension(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Text(
-                text = "STATIONS (${state.streamStations.size})",
+                text = "${strings.radioStations} (${state.streamStations.size})",
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.secondary,
               )
               CockpitPillButton(
-                text = if (addingStream) "Cancel" else "+ Add Stream",
+                text = if (addingStream) strings.cancel else strings.radioAddStream,
                 selected = addingStream,
                 onClick = { addingStream = !addingStream },
               )
@@ -415,7 +416,7 @@ class RadioDockExtension(
                 OutlinedTextField(
                   value = newName,
                   onValueChange = { newName = it },
-                  label = { Text("Name") },
+                  label = { Text(strings.radioName) },
                   singleLine = true,
                   colors = textFieldColors,
                   modifier = Modifier.weight(0.9f),
@@ -423,13 +424,13 @@ class RadioDockExtension(
                 OutlinedTextField(
                   value = newUrl,
                   onValueChange = { newUrl = it },
-                  label = { Text("Stream URL") },
+                  label = { Text(strings.radioStreamUrl) },
                   singleLine = true,
                   colors = textFieldColors,
                   modifier = Modifier.weight(1.3f),
                 )
                 CockpitPillButton(
-                  text = "Save",
+                  text = strings.save,
                   selected = true,
                   accentColor = colors.success,
                   onClick = {

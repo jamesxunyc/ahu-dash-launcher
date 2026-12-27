@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drivedash.launcher.LauncherUiState
+import com.drivedash.launcher.core.contracts.AppLanguage
 import com.drivedash.launcher.core.contracts.AutoThemeTrigger
 import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.DockButtonSize
@@ -54,11 +57,13 @@ import com.drivedash.launcher.core.designsystem.DriveDashTheme
 import com.drivedash.launcher.core.designsystem.StatusChip
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsOverlay(
   uiState: LauncherUiState,
   moduleRegistry: ModuleRegistry,
   autoThemeStatus: String,
+  onSetAppLanguage: (AppLanguage) -> Unit,
   onSetUnitSystem: (UnitSystem) -> Unit,
   onSetThemeMode: (ThemeMode) -> Unit,
   onSetAutoThemeTrigger: (AutoThemeTrigger) -> Unit,
@@ -86,6 +91,7 @@ fun SettingsOverlay(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val settings = uiState.settings
   var confirmOdometerReset by remember { mutableStateOf(false) }
 
@@ -124,17 +130,17 @@ fun SettingsOverlay(
     ) {
       Column {
         Text(
-          text = "Cockpit Settings",
+          text = strings.settingsTitle,
           style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
           color = colors.textPrimary,
         )
         Text(
-          text = "AHU Dash Launcher v1.1 • Real-time driving cockpit (no navigation)",
+          text = strings.settingsSubtitle,
           style = MaterialTheme.typography.bodySmall,
           color = colors.textMuted,
         )
       }
-      CockpitPillButton(text = "Close", selected = false, onClick = onClose)
+      CockpitPillButton(text = strings.close, selected = false, onClick = onClose)
     }
 
     Row(
@@ -149,9 +155,29 @@ fun SettingsOverlay(
           .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        SettingsSectionCard(title = "Units & Display") {
+        SettingsSectionCard(title = strings.settingsSectionUnitsDisplay) {
           Text(
-            text = "Measurement System",
+            text = strings.settingsLanguage,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+          )
+          FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            AppLanguage.entries.forEach { lang ->
+              CockpitPillButton(
+                text = strings.languageOptionLabel(lang),
+                selected = settings.appLanguage == lang,
+                onClick = { onSetAppLanguage(lang) },
+              )
+            }
+          }
+
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = strings.settingsMeasurementSystem,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
           )
@@ -160,13 +186,13 @@ fun SettingsOverlay(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             CockpitPillButton(
-              text = "Imperial (MPH / °F)",
+              text = strings.settingsImperial,
               selected = settings.unitSystem == UnitSystem.IMPERIAL,
               onClick = { onSetUnitSystem(UnitSystem.IMPERIAL) },
               modifier = Modifier.weight(1f),
             )
             CockpitPillButton(
-              text = "Metric (KM/H / °C)",
+              text = strings.settingsMetric,
               selected = settings.unitSystem == UnitSystem.METRIC,
               onClick = { onSetUnitSystem(UnitSystem.METRIC) },
               modifier = Modifier.weight(1f),
@@ -175,7 +201,7 @@ fun SettingsOverlay(
 
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "Cockpit Theme",
+            text = strings.settingsCockpitTheme,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
           )
@@ -185,7 +211,7 @@ fun SettingsOverlay(
           ) {
             ThemeMode.entries.forEach { mode ->
               CockpitPillButton(
-                text = mode.label,
+                text = strings.themeModeLabel(mode),
                 selected = settings.themeMode == mode,
                 onClick = { onSetThemeMode(mode) },
                 modifier = Modifier.weight(1f),
@@ -196,7 +222,7 @@ fun SettingsOverlay(
           if (settings.themeMode == ThemeMode.AUTO) {
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-              text = "Auto Day/Night Trigger",
+              text = strings.settingsAutoThemeTrigger,
               style = MaterialTheme.typography.bodyMedium,
               color = colors.textSecondary,
             )
@@ -237,24 +263,24 @@ fun SettingsOverlay(
                       horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                       Text(
-                        text = trigger.label,
+                        text = strings.autoThemeTriggerLabel(trigger),
                         style = MaterialTheme.typography.bodyMedium.copy(
                           fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         ),
                         color = if (isSelected) colors.primary else colors.textPrimary,
                       )
                       if (showNoSensorBadge) {
-                        StatusChip(text = "NO SENSOR", color = colors.warning)
+                        StatusChip(text = strings.noSensorBadge, color = colors.warning)
                       }
                     }
                     Text(
-                      text = trigger.description,
+                      text = strings.autoThemeTriggerDescription(trigger),
                       style = MaterialTheme.typography.bodySmall,
                       color = colors.textMuted,
                     )
                   }
                   if (isSelected) {
-                    StatusChip(text = "ACTIVE", color = colors.primary)
+                    StatusChip(text = strings.active, color = colors.primary)
                   }
                 }
               }
@@ -268,7 +294,7 @@ fun SettingsOverlay(
 
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "Compass Widget Style",
+            text = strings.settingsCompassStyle,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
           )
@@ -278,7 +304,7 @@ fun SettingsOverlay(
           ) {
             CompassStyle.entries.forEach { style ->
               CockpitPillButton(
-                text = style.label,
+                text = strings.compassStyleLabel(style),
                 selected = settings.compassStyle == style,
                 onClick = { onSetCompassStyle(style) },
                 modifier = Modifier.weight(1f),
@@ -287,14 +313,14 @@ fun SettingsOverlay(
           }
 
           SettingsToggleRow(
-            title = "24-Hour Clock",
-            subtitle = "Use 24h military time in the status bar",
+            title = strings.settings24hClock,
+            subtitle = strings.settings24hClockSub,
             checked = settings.use24HourClock,
             onCheckedChange = onSetUse24HourClock,
           )
           val gpsBootOffsetMs = uiState.telemetry.gpsTimeBootOffsetMs
           SettingsToggleRow(
-            title = "Use GPS Date & Time",
+            title = strings.settingsGpsTime,
             subtitle = GpsClockSync.formatSyncStatus(
               useGpsTime = settings.useGpsTime,
               gpsBootOffsetMs = gpsBootOffsetMs,
@@ -306,23 +332,23 @@ fun SettingsOverlay(
             onCheckedChange = onSetUseGpsTime,
           )
           SettingsToggleRow(
-            title = "Keep Screen On",
-            subtitle = "Prevent head unit display from sleeping",
+            title = strings.settingsKeepScreenOn,
+            subtitle = strings.settingsKeepScreenOnSub,
             checked = settings.keepScreenOn,
             onCheckedChange = onSetKeepScreenOn,
           )
         }
 
-        SettingsSectionCard(title = "Telemetry & Testing") {
+        SettingsSectionCard(title = strings.settingsSectionTelemetry) {
           SettingsToggleRow(
-            title = "Driving Simulator (Demo Mode)",
-            subtitle = "Generate smooth speed, trip, GPS, compass, weather & OBD2 data",
+            title = strings.settingsDemoMode,
+            subtitle = strings.settingsDemoModeSub,
             checked = settings.demoModeEnabled,
             onCheckedChange = onSetDemoMode,
           )
           SettingsToggleRow(
-            title = "Show Demo Button in Dock",
-            subtitle = "Hide the Demo shortcut from the dock and status bar",
+            title = strings.settingsShowDemoButton,
+            subtitle = strings.settingsShowDemoButtonSub,
             checked = settings.showDemoButton,
             onCheckedChange = onSetShowDemoButton,
           )
@@ -334,25 +360,25 @@ fun SettingsOverlay(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "GPS Permission",
+                text = strings.settingsGpsPermission,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
               )
               Text(
                 text = if (uiState.hasLocationPermission) {
-                  "Granted (speed, trip, GPS status, heading & weather)"
+                  strings.settingsGpsGrantedSub
                 } else {
-                  "Not granted yet"
+                  strings.settingsGpsNotGrantedSub
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted,
               )
             }
             if (uiState.hasLocationPermission) {
-              StatusChip(text = "GRANTED", color = colors.success)
+              StatusChip(text = strings.statusGranted, color = colors.success)
             } else {
               CockpitPillButton(
-                text = "Grant GPS",
+                text = strings.statusGrantGps,
                 selected = true,
                 onClick = onRequestLocationPermission,
               )
@@ -366,18 +392,18 @@ fun SettingsOverlay(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Total Odometer",
+                text = strings.settingsTotalOdometer,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
               )
               Text(
-                text = "Clears lifetime tracked distance",
+                text = strings.settingsTotalOdometerSub,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted,
               )
             }
             CockpitPillButton(
-              text = if (confirmOdometerReset) "Tap to Confirm" else "Reset Odo",
+              text = if (confirmOdometerReset) strings.tapToConfirm else strings.settingsResetOdo,
               selected = confirmOdometerReset,
               accentColor = colors.danger,
               onClick = {
@@ -401,16 +427,16 @@ fun SettingsOverlay(
           .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        SettingsSectionCard(title = "Dashboard Layout & Sizing") {
+        SettingsSectionCard(title = strings.settingsSectionLayout) {
           SettingsToggleRow(
-            title = "Auto-Fill Empty Spaces",
-            subtitle = "Stretch lone widgets to fill remaining row width automatically",
+            title = strings.settingsAutoFill,
+            subtitle = strings.settingsAutoFillSub,
             checked = settings.autoFillEmptySpaces,
             onCheckedChange = onSetAutoFillEmptySpaces,
           )
 
           Text(
-            text = "Speedometer Width",
+            text = strings.settingsSpeedoWidth,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
           )
@@ -433,13 +459,13 @@ fun SettingsOverlay(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             CockpitPillButton(
-              text = "Resize & Reorder Widgets",
+              text = strings.settingsResizeReorder,
               selected = true,
               onClick = onStartEditLayout,
               modifier = Modifier.weight(1.4f),
             )
             CockpitPillButton(
-              text = "Reset",
+              text = strings.reset,
               selected = false,
               accentColor = colors.warning,
               onClick = onResetWidgetLayout,
@@ -448,22 +474,22 @@ fun SettingsOverlay(
           }
         }
 
-        SettingsSectionCard(title = "Dashboard Modules") {
+        SettingsSectionCard(title = strings.settingsSectionModules) {
           moduleRegistry.allModules().forEach { module ->
             val enabled = module.id in settings.enabledModuleIds
             SettingsToggleRow(
-              title = module.title,
-              subtitle = module.subtitle,
-              badge = if (module.isStub) "STUB" else null,
+              title = strings.moduleTitle(module.id, module.title),
+              subtitle = strings.moduleSubtitle(module.id, module.subtitle),
+              badge = if (module.isStub) strings.stubBadge else null,
               checked = enabled,
               onCheckedChange = { onSetModuleEnabled(module.id, it) },
             )
           }
         }
 
-        SettingsSectionCard(title = "Dock Appearance & Sizing") {
+        SettingsSectionCard(title = strings.settingsSectionDockSizing) {
           Text(
-            text = "Button Size",
+            text = strings.settingsButtonSize,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
           )
@@ -473,7 +499,7 @@ fun SettingsOverlay(
           ) {
             DockButtonSize.entries.forEach { preset ->
               CockpitPillButton(
-                text = preset.label,
+                text = strings.dockButtonSizeLabel(preset),
                 selected = settings.dockButtonSize == preset,
                 onClick = { onSetDockButtonSize(preset) },
                 modifier = Modifier.weight(1f),
@@ -482,15 +508,15 @@ fun SettingsOverlay(
           }
 
           SettingsToggleRow(
-            title = "Show Button Text Labels",
-            subtitle = "Turn off for larger, cleaner icon-only dock buttons",
+            title = strings.settingsShowDockLabels,
+            subtitle = strings.settingsShowDockLabelsSub,
             checked = settings.showDockLabels,
             onCheckedChange = onSetShowDockLabels,
           )
 
           if (settings.showDockLabels) {
             Text(
-              text = "Button Text Size (${settings.dockLabelSize.fontSizeSp.toInt()} sp)",
+              text = "${strings.settingsButtonTextSize} (${settings.dockLabelSize.fontSizeSp.toInt()} sp)",
               style = MaterialTheme.typography.bodyMedium,
               color = colors.textSecondary,
             )
@@ -500,7 +526,7 @@ fun SettingsOverlay(
             ) {
               DockLabelSize.entries.forEach { preset ->
                 CockpitPillButton(
-                  text = preset.label,
+                  text = strings.dockLabelSizeLabel(preset),
                   selected = settings.dockLabelSize == preset,
                   onClick = { onSetDockLabelSize(preset) },
                   modifier = Modifier.weight(1f),
@@ -510,11 +536,11 @@ fun SettingsOverlay(
           }
         }
 
-        SettingsSectionCard(title = "Custom Dock Buttons") {
+        SettingsSectionCard(title = strings.settingsSectionCustomDock) {
           val buttons = settings.customDockButtons
           if (buttons.isEmpty()) {
             Text(
-              text = "No custom app buttons added yet. Tap + Add Custom App Button below.",
+              text = strings.settingsNoCustomDock,
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
             )
@@ -593,7 +619,7 @@ fun SettingsOverlay(
                   )
                 }
                 CockpitPillButton(
-                  text = "Edit",
+                  text = strings.edit,
                   selected = false,
                   onClick = { onOpenEditDockButton(button.id) },
                 )
@@ -601,7 +627,7 @@ fun SettingsOverlay(
             }
           }
           CockpitPillButton(
-            text = "+ Add Custom App Button",
+            text = strings.settingsAddCustomDockButton,
             selected = true,
             accentColor = colors.success,
             onClick = onOpenAddDockButton,
@@ -609,13 +635,13 @@ fun SettingsOverlay(
           )
         }
 
-        SettingsSectionCard(title = "Dock Extensions (Future Plug-Ins)") {
+        SettingsSectionCard(title = strings.settingsSectionExtensions) {
           moduleRegistry.allExtensions().forEach { extension ->
             val enabled = extension.id in settings.enabledExtensionIds
             SettingsToggleRow(
-              title = extension.title,
-              subtitle = extension.subtitle,
-              badge = if (extension.isStub) "STUB" else null,
+              title = strings.extensionTitle(extension.id, extension.title),
+              subtitle = strings.extensionSubtitle(extension.id, extension.subtitle),
+              badge = if (extension.isStub) strings.stubBadge else null,
               checked = enabled,
               onCheckedChange = { onSetExtensionEnabled(extension.id, it) },
             )

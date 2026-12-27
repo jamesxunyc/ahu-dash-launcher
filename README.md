@@ -28,6 +28,7 @@
 - **Resizable Cockpit Layout & Auto-Fill** — Tap **Layout** in the top status strip (or **Settings → Dashboard Layout & Sizing**) to cycle speedometer width (`32%` / `40%` / `48%`), resize widgets (`Half` / `Wide` / `Tall` / `Large`), reorder cards (`▲` / `▼`), and automatically stretch lone widgets to fill empty grid spaces.
 - **Custom Dock App Buttons & Sizing** — Configure buttons in **Settings → Custom Dock Buttons** pointing to any installed app or custom package ID with your own short label and icon style (edit, reorder, or remove there with no `+` clutter in the dock). Adjust **Button Size** (`Small` / `Medium` / `Large` / `XL`), **Text Size** (`11–17 sp`), or disable labels for larger icon-only dock buttons.
 - **Dark, Daylight & Auto Cockpit Themes + Driving Simulator** — Defaults to **Auto** mode supporting **Sunrise / Sunset** (default, offline GPS solar math with fallback), **System / Headlights** (Android night mode), or **Ambient Light Sensor** (with anti-flicker hysteresis), alongside OLED dark and crisp shaded Daylight modes, plus a built-in Driving Simulator whose dock button can be hidden in Settings.
+- **Multi-Language Support (Zero Restart)** — Defaults to **System Default** (follows the Android head unit's locale) with instant in-app switching in **Settings → Units & Display → Language** across **English**, **Simplified Chinese (`简体中文`)**, **Traditional Chinese (`繁體中文`)**, **Spanish (`Español`)**, **Japanese (`日本語`)**, **Korean (`한국어`)**, **French (`Français`)**, and **German (`Deutsch`)**.
 
 ---
 
@@ -93,6 +94,8 @@ Remaining roadmap items and follow-up enhancements are tracked in **[pending.md]
 - Added **Auto** day/night theme mode (now default) with configurable **Sunrise / Sunset** (offline GPS solar math), **System / Headlights**, and **Light Sensor** (with anti-flicker hysteresis) triggers.
 - Added optional **Use GPS Date & Time** setting syncing launcher clock/date, GPS fix age, and Auto Sunrise/Sunset from GPS satellites via the monotonic uptime clock.
 - Added a custom modern speedometer adaptive app icon (with Android 13+ monochrome layer and matching legacy mipmap PNGs).
+- Enlarged GPS Status widget stat boxes into a crisp 2×2 grid for better readability (including during simulation).
+- Added live **Multi-Language Support** (System Default + English, Simplified/Traditional Chinese, Spanish, Japanese, Korean, French, German) with instant switching in Settings.
 
 ### `v1.0`
 - Initial non-navigation landscape-first Android Home Launcher (`minSdk = 26`, `targetSdk = 35`).

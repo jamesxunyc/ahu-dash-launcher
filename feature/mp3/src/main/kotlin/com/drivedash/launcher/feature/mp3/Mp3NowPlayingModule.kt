@@ -63,13 +63,14 @@ class Mp3NowPlayingModule(
   @Composable
   override fun Content(context: DashboardContext, modifier: Modifier) {
     val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
     val state by mediaPlayer.playbackState.collectAsState()
     val currentTrack = state.currentTrack
 
     val (badgeText, badgeColor) = when {
-      state.isPlaying -> "PLAYING" to colors.success
-      currentTrack != null -> "PAUSED" to colors.primary
-      else -> "IDLE" to colors.textMuted
+      state.isPlaying -> strings.playing to colors.success
+      currentTrack != null -> strings.paused to colors.primary
+      else -> strings.idle to colors.textMuted
     }
 
     val durationMs = (currentTrack?.durationMs ?: 0L).coerceAtLeast(1L)
@@ -80,14 +81,14 @@ class Mp3NowPlayingModule(
     }
 
     CockpitCard(
-      title = "Music Player",
+      title = strings.mp3CardTitle,
       badgeText = badgeText,
       badgeColor = badgeColor,
       headerIcon = Icons.Rounded.LibraryMusic,
       accentTint = badgeColor,
       headerTrailing = {
         CockpitPillButton(
-          text = "Open",
+          text = strings.open,
           selected = false,
           onClick = { context.actions.onOpenExtension(extensionId) },
         )
@@ -100,7 +101,7 @@ class Mp3NowPlayingModule(
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
-            text = currentTrack?.title ?: "No track playing",
+            text = currentTrack?.title ?: strings.mp3NoTrackPlaying,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = if (currentTrack != null) colors.textPrimary else colors.textMuted,
             maxLines = 1,
@@ -112,7 +113,7 @@ class Mp3NowPlayingModule(
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
               state.errorMessage != null -> state.errorMessage!!
-              else -> "Tap Open to browse MP3 files & folders"
+              else -> strings.mp3TapOpenHint
             },
             style = MaterialTheme.typography.bodySmall,
             color = colors.textMuted,

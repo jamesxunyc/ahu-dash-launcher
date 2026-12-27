@@ -46,15 +46,16 @@ class Obd2DashboardModule(
   @Composable
   override fun Content(context: DashboardContext, modifier: Modifier) {
     val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
     val obd2 = context.telemetry.obd2
     val unit = context.unitSystem
     val tempUnit = UnitConversions.temperatureUnitLabel(unit)
 
     val (badgeText, badgeColor) = when (obd2.connectionState) {
-      Obd2ConnectionState.CONNECTED -> "LIVE" to colors.success
-      Obd2ConnectionState.SIMULATED -> "SIM" to colors.warning
-      Obd2ConnectionState.CONNECTING -> "PAIRING" to colors.primary
-      Obd2ConnectionState.READY_STUB, Obd2ConnectionState.DISCONNECTED -> "OFFLINE" to colors.textMuted
+      Obd2ConnectionState.CONNECTED -> strings.live to colors.success
+      Obd2ConnectionState.SIMULATED -> strings.sim to colors.warning
+      Obd2ConnectionState.CONNECTING -> strings.obd2Pairing to colors.primary
+      Obd2ConnectionState.READY_STUB, Obd2ConnectionState.DISCONNECTED -> strings.offline to colors.textMuted
     }
 
     val rpm = obd2.rpm
@@ -68,14 +69,14 @@ class Obd2DashboardModule(
     val throttleText = throttlePct?.let { "${it.roundToInt()}" } ?: "--"
 
     CockpitCard(
-      title = "OBD2 Diagnostics",
+      title = strings.obd2CardTitle,
       badgeText = badgeText,
       badgeColor = badgeColor,
       headerIcon = Icons.Rounded.Memory,
       accentTint = badgeColor,
       headerTrailing = {
         CockpitPillButton(
-          text = if (obd2.connectionState == Obd2ConnectionState.CONNECTED) "Manage" else "Connect",
+          text = if (obd2.connectionState == Obd2ConnectionState.CONNECTED) strings.obd2Manage else strings.obd2Connect,
           selected = obd2.connectionState == Obd2ConnectionState.CONNECTED,
           accentColor = if (obd2.connectionState == Obd2ConnectionState.CONNECTED) colors.success else colors.primary,
           onClick = { context.actions.onOpenExtension(extensionId) },
@@ -92,7 +93,7 @@ class Obd2DashboardModule(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           MetricTile(
-            label = "Engine RPM",
+            label = strings.obd2EngineRpm,
             value = rpmText,
             unit = "rpm",
             valueColor = if (rpm != null) colors.primary else colors.textMuted,
@@ -101,7 +102,7 @@ class Obd2DashboardModule(
             modifier = Modifier.weight(1f),
           )
           MetricTile(
-            label = "Coolant",
+            label = strings.obd2Coolant,
             value = coolantText,
             unit = tempUnit,
             valueColor = if (coolantC != null) colors.textPrimary else colors.textMuted,
@@ -115,7 +116,7 @@ class Obd2DashboardModule(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           MetricTile(
-            label = "Battery",
+            label = strings.obd2Battery,
             value = batteryText,
             unit = "V",
             valueColor = if (batteryV != null) colors.success else colors.textMuted,
@@ -124,7 +125,7 @@ class Obd2DashboardModule(
             modifier = Modifier.weight(1f),
           )
           MetricTile(
-            label = "Throttle",
+            label = strings.obd2Throttle,
             value = throttleText,
             unit = "%",
             valueColor = if (throttlePct != null) colors.secondary else colors.textMuted,
@@ -134,10 +135,10 @@ class Obd2DashboardModule(
           )
         }
         val statusText = when {
-          obd2.dtcs.isNotEmpty() -> "${obd2.dtcs.size} DTC fault code(s): ${obd2.dtcs.take(3).joinToString(", ")}"
-          obd2.connectionState == Obd2ConnectionState.CONNECTED -> obd2.connectedDeviceName ?: "ELM327 connected"
-          obd2.connectionState == Obd2ConnectionState.SIMULATED -> "Simulated ELM327 stream (Demo Mode)"
-          else -> obd2.statusMessage ?: "Tap Connect to pair a Bluetooth ELM327 adapter"
+          obd2.dtcs.isNotEmpty() -> "DTC: ${obd2.dtcs.take(3).joinToString(", ")}"
+          obd2.connectionState == Obd2ConnectionState.CONNECTED -> obd2.connectedDeviceName ?: strings.obd2Connected
+          obd2.connectionState == Obd2ConnectionState.SIMULATED -> strings.obd2SimStream
+          else -> obd2.statusMessage ?: strings.obd2TapConnectHint
         }
         Text(
           text = statusText,

@@ -3,6 +3,7 @@ package com.drivedash.launcher
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.drivedash.launcher.core.contracts.AppLanguage
 import com.drivedash.launcher.core.contracts.AutoThemeTrigger
 import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.CustomDockButton
@@ -277,6 +278,10 @@ class LauncherViewModel(
 
   fun setDockLabelSize(size: DockLabelSize) {
     container.settingsRepository.setDockLabelSize(size)
+  }
+
+  fun setAppLanguage(language: AppLanguage) {
+    container.settingsRepository.setAppLanguage(language)
   }
 
   fun setUnitSystem(unitSystem: UnitSystem) {

@@ -99,6 +99,7 @@ fun DockButtonEditorOverlay(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val isEditing = existingButton != null
 
   var searchQuery by remember { mutableStateOf("") }
@@ -171,20 +172,20 @@ fun DockButtonEditorOverlay(
     ) {
       Column {
         Text(
-          text = if (isEditing) "Edit Dock Button" else "Add Custom Dock Button",
+          text = if (isEditing) strings.dockEditorEditTitle else strings.dockEditorAddTitle,
           style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
           color = colors.textPrimary,
         )
         Text(
-          text = "Pick any installed app or enter a package ID, then customize its dock icon and label",
+          text = strings.dockEditorSubtitle,
           style = MaterialTheme.typography.bodySmall,
           color = colors.textMuted,
         )
       }
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CockpitPillButton(text = "Cancel", selected = false, onClick = onClose)
+        CockpitPillButton(text = strings.cancel, selected = false, onClick = onClose)
         CockpitPillButton(
-          text = if (isEditing) "Save Changes" else "Add to Dock",
+          text = if (isEditing) strings.dockEditorSaveChanges else strings.dockEditorAddToDock,
           selected = canSave,
           accentColor = if (canSave) colors.success else colors.textMuted,
           onClick = {
@@ -212,7 +213,7 @@ fun DockButtonEditorOverlay(
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Text(
-          text = "1. CHOOSE TARGET APP",
+          text = strings.dockEditorStep1,
           style = MaterialTheme.typography.labelLarge,
           color = colors.primary,
         )
@@ -220,7 +221,7 @@ fun DockButtonEditorOverlay(
         OutlinedTextField(
           value = searchQuery,
           onValueChange = { searchQuery = it },
-          label = { Text("Search installed apps") },
+          label = { Text(strings.dockEditorSearchHint) },
           leadingIcon = {
             Icon(
               imageVector = Icons.Rounded.Search,
@@ -299,7 +300,7 @@ fun DockButtonEditorOverlay(
           if (filteredApps.isEmpty()) {
             item {
               Text(
-                text = "No matching installed apps — you can still enter a package ID below.",
+                text = strings.dockEditorNoMatching,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted,
                 modifier = Modifier.padding(12.dp),
@@ -311,7 +312,7 @@ fun DockButtonEditorOverlay(
         OutlinedTextField(
           value = selectedPackage,
           onValueChange = { selectedPackage = it },
-          label = { Text("Custom Package ID (optional)") },
+          label = { Text(strings.dockEditorCustomPkgLabel) },
           placeholder = { Text("com.example.myapp") },
           singleLine = true,
           colors = textFieldColors,
@@ -333,7 +334,7 @@ fun DockButtonEditorOverlay(
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         Text(
-          text = "2. CUSTOMIZE BUTTON",
+          text = strings.dockEditorStep2,
           style = MaterialTheme.typography.labelLarge,
           color = colors.primary,
         )
@@ -424,16 +425,16 @@ fun DockButtonEditorOverlay(
           }
 
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            StatusChip(text = "DOCK PREVIEW", color = colors.primary)
+            StatusChip(text = strings.dockEditorPreviewBadge, color = colors.primary)
             Text(
-              text = if (selectedPackage.isBlank()) "Select an app on the left" else selectedPackage.trim(),
+              text = if (selectedPackage.isBlank()) strings.dockEditorSelectAppPrompt else selectedPackage.trim(),
               style = MaterialTheme.typography.bodySmall,
               color = colors.textSecondary,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              text = "Tip: Add, edit, reorder, or remove custom dock buttons anytime in Settings.",
+              text = strings.dockEditorTip,
               style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
               color = colors.textMuted,
             )
@@ -446,8 +447,8 @@ fun DockButtonEditorOverlay(
             customLabel = it.take(14)
             labelManuallyEdited = true
           },
-          label = { Text("Button Label (short)") },
-          placeholder = { Text("e.g. Spotify, Dashcam") },
+          label = { Text(strings.dockEditorButtonLabel) },
+          placeholder = { Text(strings.dockEditorLabelPlaceholder) },
           singleLine = true,
           colors = textFieldColors,
           shape = RoundedCornerShape(14.dp),
@@ -455,7 +456,7 @@ fun DockButtonEditorOverlay(
         )
 
         Text(
-          text = "Icon Style",
+          text = strings.dockEditorIconStyle,
           style = MaterialTheme.typography.bodyMedium,
           color = colors.textSecondary,
         )
@@ -485,7 +486,7 @@ fun DockButtonEditorOverlay(
               if (icon != null) {
                 Icon(
                   imageVector = icon,
-                  contentDescription = option.label,
+                  contentDescription = strings.dockButtonIconLabel(option),
                   tint = if (selected) colors.primary else colors.textSecondary,
                   modifier = Modifier.size(18.dp),
                 )
@@ -497,7 +498,7 @@ fun DockButtonEditorOverlay(
                 )
               }
               Text(
-                text = option.label,
+                text = strings.dockButtonIconLabel(option),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) colors.primary else colors.textSecondary,
               )
@@ -508,7 +509,7 @@ fun DockButtonEditorOverlay(
         if (existingButton != null) {
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "Dock Position & Removal",
+            text = strings.dockEditorPositionRemoval,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
           )
@@ -517,7 +518,7 @@ fun DockButtonEditorOverlay(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             CockpitPillButton(
-              text = "Move Up",
+              text = strings.dockEditorMoveUp,
               selected = false,
               onClick = {
                 if (existingIndex > 0) onMove(existingButton.id, -1)
@@ -525,7 +526,7 @@ fun DockButtonEditorOverlay(
               modifier = Modifier.weight(1f),
             )
             CockpitPillButton(
-              text = "Move Down",
+              text = strings.dockEditorMoveDown,
               selected = false,
               onClick = {
                 if (existingIndex < totalButtons - 1) onMove(existingButton.id, +1)
@@ -534,7 +535,7 @@ fun DockButtonEditorOverlay(
             )
           }
           CockpitPillButton(
-            text = "Remove Button from Dock",
+            text = strings.dockEditorRemoveButton,
             selected = true,
             accentColor = colors.danger,
             onClick = { onDelete(existingButton.id) },

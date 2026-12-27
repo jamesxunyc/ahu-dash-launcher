@@ -1,6 +1,7 @@
 package com.drivedash.launcher.core.contracts
 
 data class LauncherSettings(
+  val appLanguage: AppLanguage = AppLanguage.SYSTEM,
   val unitSystem: UnitSystem = UnitSystem.IMPERIAL,
   val themeMode: ThemeMode = ThemeMode.AUTO,
   val autoThemeTrigger: AutoThemeTrigger = AutoThemeTrigger.SUNRISE_SUNSET,

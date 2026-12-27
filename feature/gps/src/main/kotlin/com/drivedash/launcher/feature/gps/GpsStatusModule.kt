@@ -8,9 +8,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,10 +37,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drivedash.launcher.core.contracts.DashboardContext
@@ -50,7 +54,7 @@ import com.drivedash.launcher.core.contracts.WidgetSlot
 import com.drivedash.launcher.core.designsystem.CockpitCard
 import com.drivedash.launcher.core.designsystem.CockpitPillButton
 import com.drivedash.launcher.core.designsystem.DriveDashTheme
-import com.drivedash.launcher.core.designsystem.MetricTile
+import com.drivedash.launcher.core.designsystem.tabular
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -77,6 +81,7 @@ private fun GpsStatusCard(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val gps = context.telemetry.gpsStatus
   val unit = context.unitSystem
   val bootOffset = context.telemetry.gpsTimeBootOffsetMs
@@ -106,11 +111,11 @@ private fun GpsStatusCard(
   val lon = gps.longitude
 
   val (badgeText, badgeColor, headerIcon) = when (gps.fixState) {
-    GpsFixState.LOCKED -> Triple("LOCKED", colors.success, Icons.Rounded.GpsFixed)
-    GpsFixState.SIMULATED -> Triple("SIM", colors.warning, Icons.Rounded.GpsFixed)
-    GpsFixState.SEARCHING -> Triple("SEARCHING", colors.primary, Icons.Rounded.GpsNotFixed)
-    GpsFixState.DISABLED -> Triple("GPS OFF", colors.danger, Icons.Rounded.GpsOff)
-    GpsFixState.NO_PERMISSION -> Triple("NO PERMISSION", colors.danger, Icons.Rounded.GpsOff)
+    GpsFixState.LOCKED -> Triple(strings.gpsLocked, colors.success, Icons.Rounded.GpsFixed)
+    GpsFixState.SIMULATED -> Triple(strings.sim, colors.warning, Icons.Rounded.GpsFixed)
+    GpsFixState.SEARCHING -> Triple(strings.gpsSearching, colors.primary, Icons.Rounded.GpsNotFixed)
+    GpsFixState.DISABLED -> Triple(strings.gpsOff, colors.danger, Icons.Rounded.GpsOff)
+    GpsFixState.NO_PERMISSION -> Triple(strings.gpsNoPermission, colors.danger, Icons.Rounded.GpsOff)
   }
 
   val signalBars = when (gps.fixState) {
@@ -127,15 +132,15 @@ private fun GpsStatusCard(
   }
 
   val signalQualityLabel = when (gps.fixState) {
-    GpsFixState.NO_PERMISSION -> "Permission Needed"
-    GpsFixState.DISABLED -> "Provider Disabled"
-    GpsFixState.SEARCHING -> "Acquiring Fix…"
+    GpsFixState.NO_PERMISSION -> strings.gpsQualityPermission
+    GpsFixState.DISABLED -> strings.gpsQualityDisabled
+    GpsFixState.SEARCHING -> strings.gpsQualityAcquiring
     GpsFixState.LOCKED, GpsFixState.SIMULATED -> when (signalBars) {
-      5 -> "Excellent Signal"
-      4 -> "Strong Signal"
-      3 -> "Good Signal"
-      2 -> "Fair Signal"
-      else -> "Weak Signal"
+      5 -> strings.gpsQualityExcellent
+      4 -> strings.gpsQualityStrong
+      3 -> strings.gpsQualityGood
+      2 -> strings.gpsQualityFair
+      else -> strings.gpsQualityWeak
     }
   }
 
@@ -167,7 +172,7 @@ private fun GpsStatusCard(
   val fixAgeText = if (lastFixMs != null) {
     val ageSec = ((nowMillis - lastFixMs) / 1000L).coerceAtLeast(0L)
     when {
-      ageSec < 3L -> "Live"
+      ageSec < 3L -> strings.live
       ageSec < 60L -> "${ageSec}s"
       else -> "${ageSec / 60L}m"
     }
@@ -176,131 +181,290 @@ private fun GpsStatusCard(
   }
 
   CockpitCard(
-    title = "GPS Status",
+    title = strings.gpsTitle,
     badgeText = badgeText,
     badgeColor = badgeColor,
     headerIcon = headerIcon,
     accentTint = badgeColor,
     modifier = modifier,
   ) {
-    Column(
-      modifier = Modifier.fillMaxSize(),
-      verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+      val useSingleRow = maxWidth >= 520.dp && maxHeight < 185.dp
+      val isCompactHeight = maxHeight < 190.dp
+      val valueFontSize = if (isCompactHeight) 18.sp else 21.sp
+      val barHeight = if (isCompactHeight) 34.dp else 38.dp
+      val tileSpacing = if (isCompactHeight) 6.dp else 8.dp
+      val satColor = if (satsUsed != null && satsUsed >= 4) signalColor else colors.textPrimary
+      val fixAgeColor = if (fixAgeText == strings.live) signalColor else colors.textPrimary
+
+      Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(tileSpacing),
       ) {
         Row(
+          modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-          modifier = Modifier.weight(1f),
+          horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          SignalStrengthBars(
-            activeBars = signalBars,
-            activeColor = signalColor,
-            inactiveColor = colors.elevatedSurface,
-          )
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-              text = signalQualityLabel,
-              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-              color = colors.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f),
+          ) {
+            SignalStrengthBars(
+              activeBars = signalBars,
+              activeColor = signalColor,
+              inactiveColor = colors.elevatedSurface,
+              modifier = Modifier.height(barHeight),
             )
-            Text(
-              text = if (satsInView != null) {
-                "${satsUsed ?: 0} used of $satsInView satellites in view"
-              } else if (gps.fixState == GpsFixState.NO_PERMISSION) {
-                "Grant location for speed, trip & signal"
-              } else {
-                "Listening on ${gps.providerName} provider"
-              },
-              style = MaterialTheme.typography.bodySmall,
-              color = colors.textMuted,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Text(
+                text = signalQualityLabel,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = if (satsInView != null) {
+                  "${satsUsed ?: 0}/$satsInView ${strings.gpsSatsDetailSuffix}"
+                } else if (gps.fixState == GpsFixState.NO_PERMISSION) {
+                  strings.gpsGrantHint
+                } else {
+                  "${strings.gpsListeningPrefix} ${gps.providerName}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+
+          if (gps.fixState == GpsFixState.NO_PERMISSION) {
+            Spacer(modifier = Modifier.width(8.dp))
+            CockpitPillButton(
+              text = strings.grant,
+              selected = true,
+              onClick = context.actions.onRequestLocationPermission,
             )
           }
         }
 
-        if (gps.fixState == GpsFixState.NO_PERMISSION) {
-          Spacer(modifier = Modifier.width(8.dp))
-          CockpitPillButton(
-            text = "Grant",
-            selected = true,
-            onClick = context.actions.onRequestLocationPermission,
+        if (useSingleRow) {
+          Row(
+            modifier = Modifier
+              .weight(1f)
+              .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(tileSpacing),
+          ) {
+            GpsStatTile(
+              label = strings.gpsSatellites,
+              value = satValue,
+              valueColor = satColor,
+              valueFontSize = valueFontSize,
+              compact = isCompactHeight,
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            )
+            GpsStatTile(
+              label = strings.gpsAccuracy,
+              value = accuracyValue,
+              unit = if (accuracyMeters != null) accuracyUnit else null,
+              valueFontSize = valueFontSize,
+              compact = isCompactHeight,
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            )
+            GpsStatTile(
+              label = strings.gpsFixAge,
+              value = fixAgeText,
+              valueColor = fixAgeColor,
+              valueFontSize = valueFontSize,
+              compact = isCompactHeight,
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            )
+            GpsStatTile(
+              label = strings.gpsSource,
+              value = gps.providerName,
+              valueFontSize = valueFontSize,
+              compact = isCompactHeight,
+              modifier = Modifier
+                .weight(1.1f)
+                .fillMaxHeight(),
+            )
+          }
+        } else {
+          Column(
+            modifier = Modifier
+              .weight(1f)
+              .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(tileSpacing),
+          ) {
+            Row(
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(tileSpacing),
+            ) {
+              GpsStatTile(
+                label = strings.gpsSatellites,
+                value = satValue,
+                valueColor = satColor,
+                valueFontSize = valueFontSize,
+                compact = isCompactHeight,
+                modifier = Modifier
+                  .weight(1f)
+                  .fillMaxHeight(),
+              )
+              GpsStatTile(
+                label = strings.gpsAccuracy,
+                value = accuracyValue,
+                unit = if (accuracyMeters != null) accuracyUnit else null,
+                valueFontSize = valueFontSize,
+                compact = isCompactHeight,
+                modifier = Modifier
+                  .weight(1f)
+                  .fillMaxHeight(),
+              )
+            }
+            Row(
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(tileSpacing),
+            ) {
+              GpsStatTile(
+                label = strings.gpsFixAge,
+                value = fixAgeText,
+                valueColor = fixAgeColor,
+                valueFontSize = valueFontSize,
+                compact = isCompactHeight,
+                modifier = Modifier
+                  .weight(1f)
+                  .fillMaxHeight(),
+              )
+              GpsStatTile(
+                label = strings.gpsSource,
+                value = gps.providerName,
+                valueFontSize = valueFontSize,
+                compact = isCompactHeight,
+                modifier = Modifier
+                  .weight(1f)
+                  .fillMaxHeight(),
+              )
+            }
+          }
+        }
+
+        if (lat != null && lon != null) {
+          val latDir = if (lat >= 0) "N" else "S"
+          val lonDir = if (lon >= 0) "E" else "W"
+          val coords = String.format(
+            Locale.US,
+            "%.4f° %s  •  %.4f° %s",
+            abs(lat),
+            latDir,
+            abs(lon),
+            lonDir,
           )
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(10.dp))
+              .background(colors.elevatedSurface.copy(alpha = 0.65f))
+              .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+              .padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = strings.gpsRawFix,
+              style = MaterialTheme.typography.labelMedium.copy(fontSize = 9.sp),
+              color = colors.textMuted,
+            )
+            Text(
+              text = coords,
+              style = MaterialTheme.typography.bodySmall.copy(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+              ),
+              color = colors.textSecondary,
+              maxLines = 1,
+            )
+          }
         }
       }
+    }
+  }
+}
 
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        MetricTile(
-          label = "Satellites",
-          value = satValue,
-          valueColor = if (satsUsed != null && satsUsed >= 4) signalColor else colors.textPrimary,
-          modifier = Modifier.weight(1f),
+@Composable
+private fun GpsStatTile(
+  label: String,
+  value: String,
+  modifier: Modifier = Modifier,
+  unit: String? = null,
+  valueColor: Color = DriveDashTheme.colors.textPrimary,
+  valueFontSize: TextUnit = 21.sp,
+  compact: Boolean = false,
+) {
+  val colors = DriveDashTheme.colors
+  val shape = RoundedCornerShape(14.dp)
+  Column(
+    modifier = modifier
+      .clip(shape)
+      .background(
+        brush = Brush.verticalGradient(
+          colors = listOf(
+            colors.elevatedSurface.copy(alpha = if (colors.isDark) 0.82f else 0.95f),
+            colors.cardSurfaceBottom.copy(alpha = if (colors.isDark) 0.92f else 0.9f),
+          ),
+        ),
+        shape = shape,
+      )
+      .border(
+        width = 1.dp,
+        color = if (colors.isDark) colors.borderHighlight.copy(alpha = 0.4f) else colors.border.copy(alpha = 0.85f),
+        shape = shape,
+      )
+      .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 9.dp),
+    verticalArrangement = Arrangement.Center,
+  ) {
+    Text(
+      text = label.uppercase(),
+      style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+      color = colors.textMuted,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    Spacer(modifier = Modifier.height(if (compact) 1.dp else 3.dp))
+    Row(
+      verticalAlignment = Alignment.Bottom,
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      Text(
+        text = value,
+        style = MaterialTheme.typography.titleMedium.copy(
+          fontSize = valueFontSize,
+          fontWeight = FontWeight.Bold,
+        ).tabular(),
+        color = valueColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      if (!unit.isNullOrEmpty()) {
+        Text(
+          text = unit,
+          style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+          color = colors.textMuted,
+          maxLines = 1,
+          modifier = Modifier.padding(bottom = 2.dp),
         )
-        MetricTile(
-          label = "Accuracy",
-          value = accuracyValue,
-          unit = if (accuracyMeters != null) accuracyUnit else null,
-          modifier = Modifier.weight(1f),
-        )
-        MetricTile(
-          label = "Fix Age",
-          value = fixAgeText,
-          valueColor = if (fixAgeText == "Live") signalColor else colors.textPrimary,
-          modifier = Modifier.weight(0.9f),
-        )
-        MetricTile(
-          label = "Source",
-          value = gps.providerName,
-          modifier = Modifier.weight(0.95f),
-        )
-      }
-
-      if (lat != null && lon != null) {
-        val latDir = if (lat >= 0) "N" else "S"
-        val lonDir = if (lon >= 0) "E" else "W"
-        val coords = String.format(
-          Locale.US,
-          "%.4f° %s  •  %.4f° %s",
-          abs(lat),
-          latDir,
-          abs(lon),
-          lonDir,
-        )
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.elevatedSurface.copy(alpha = 0.65f))
-            .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = "RAW FIX",
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 9.sp),
-            color = colors.textMuted,
-          )
-          Text(
-            text = coords,
-            style = MaterialTheme.typography.bodySmall.copy(
-              fontFamily = FontFamily.Monospace,
-              fontSize = 11.sp,
-            ),
-            color = colors.textSecondary,
-            maxLines = 1,
-          )
-        }
       }
     }
   }

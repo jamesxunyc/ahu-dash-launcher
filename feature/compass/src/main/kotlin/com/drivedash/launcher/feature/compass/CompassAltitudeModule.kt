@@ -74,6 +74,7 @@ private fun CompassAltitudeCard(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val compass = context.telemetry.compass
   val unit = context.unitSystem
   val altUnit = UnitConversions.altitudeUnitLabel(unit)
@@ -83,6 +84,10 @@ private fun CompassAltitudeCard(
     "SENSOR" -> colors.primary
     "SIM" -> colors.warning
     else -> colors.textMuted
+  }
+  val badgeLabel = when (compass.sourceLabel) {
+    "SIM" -> strings.sim
+    else -> compass.sourceLabel
   }
 
   val targetBearing = CompassUtils.normalizeDegrees(compass.bearingDegrees)
@@ -101,8 +106,8 @@ private fun CompassAltitudeCard(
   val displayBearing = CompassUtils.normalizeDegrees(smoothBearing)
 
   CockpitCard(
-    title = "Heading & Altitude",
-    badgeText = compass.sourceLabel,
+    title = strings.compassTitle,
+    badgeText = badgeLabel,
     badgeColor = badgeColor,
     headerIcon = Icons.Rounded.Explore,
     accentTint = colors.accentIndigo,
@@ -164,8 +169,9 @@ private fun HeadingMetricTile(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   MetricTile(
-    label = "Heading",
+    label = strings.compassHeading,
     value = if (hasHeading) CompassUtils.cardinalDirection(displayBearing) else "--",
     unit = if (hasHeading) CompassUtils.formatDegrees(displayBearing) else null,
     valueColor = if (hasHeading) colors.primary else colors.textMuted,
@@ -181,8 +187,9 @@ private fun AltitudeMetricTile(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   MetricTile(
-    label = "Altitude",
+    label = strings.compassAltitude,
     value = altitudeMeters?.let { UnitConversions.formatAltitude(it, unit) } ?: "--",
     unit = altUnit,
     valueColor = colors.accentIndigo,

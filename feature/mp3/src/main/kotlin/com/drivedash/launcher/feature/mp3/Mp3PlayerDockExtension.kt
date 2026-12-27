@@ -80,6 +80,7 @@ class Mp3PlayerDockExtension(
   @Composable
   override fun PanelContent(context: DashboardContext, onClose: () -> Unit, modifier: Modifier) {
     val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
     val scope = rememberCoroutineScope()
     val state by mediaPlayer.playbackState.collectAsState()
     val allTracks by mediaPlayer.library.collectAsState()
@@ -131,23 +132,23 @@ class Mp3PlayerDockExtension(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Text(
-                text = "MP3 Audio Player",
+                text = strings.mp3PanelTitle,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
               )
               StatusChip(
-                text = if (state.isPlaying) "PLAYING" else "READY",
+                text = if (state.isPlaying) strings.playing else strings.ready,
                 color = if (state.isPlaying) colors.success else colors.primary,
               )
             }
             Text(
-              text = "${allTracks.size} track(s) indexed from local & USB storage",
+              text = "${allTracks.size} ${strings.mp3IndexedSuffix}",
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
             )
           }
         }
-        CockpitPillButton(text = "Close", selected = false, onClick = onClose)
+        CockpitPillButton(text = strings.close, selected = false, onClick = onClose)
       }
 
       Row(
@@ -191,7 +192,7 @@ class Mp3PlayerDockExtension(
             }
 
             Text(
-              text = currentTrack?.title ?: "No Track Selected",
+              text = currentTrack?.title ?: strings.mp3NoTrackSelected,
               style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
               color = colors.textPrimary,
               textAlign = TextAlign.Center,
@@ -199,7 +200,7 @@ class Mp3PlayerDockExtension(
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              text = currentTrack?.let { "${it.artist}  •  ${it.album}" } ?: "Tap a song on the right to start playback",
+              text = currentTrack?.let { "${it.artist}  •  ${it.album}" } ?: strings.mp3TapSongHint,
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
               textAlign = TextAlign.Center,
@@ -348,13 +349,13 @@ class Mp3PlayerDockExtension(
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Text(
-              text = "LIBRARY (${visibleTracks.size})",
+              text = "${strings.mp3Library} (${visibleTracks.size})",
               style = MaterialTheme.typography.labelLarge,
               color = colors.primary,
             )
             if (state.hasAudioPermission) {
               CockpitPillButton(
-                text = if (state.isScanning) "Scanning…" else "Rescan",
+                text = if (state.isScanning) strings.mp3Scanning else strings.mp3Rescan,
                 selected = false,
                 onClick = { scope.launch { mediaPlayer.rescanFolders(emptyList()) } },
               )
@@ -364,12 +365,12 @@ class Mp3PlayerDockExtension(
           if (!state.hasAudioPermission) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
               Text(
-                text = "Allow audio storage access so AHU Dash Launcher can scan MP3 files from internal storage and USB drives.",
+                text = strings.mp3PermissionHint,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
               )
               CockpitPillButton(
-                text = "Grant Audio Access",
+                text = strings.mp3GrantAudio,
                 selected = true,
                 onClick = context.actions.onRequestMediaAudioPermission,
                 modifier = Modifier.fillMaxWidth(),
@@ -384,7 +385,7 @@ class Mp3PlayerDockExtension(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
               ) {
                 CockpitPillButton(
-                  text = "All",
+                  text = strings.all,
                   selected = state.selectedFolder == null,
                   onClick = { mediaPlayer.selectFolder(null) },
                 )
@@ -465,7 +466,7 @@ class Mp3PlayerDockExtension(
                       modifier = Modifier.size(18.dp),
                     )
                     Text(
-                      text = "  Copy MP3 files to your device or USB drive and tap Rescan.",
+                      text = "  ${strings.mp3EmptyLibraryHint}",
                       style = MaterialTheme.typography.bodySmall,
                       color = colors.textMuted,
                     )

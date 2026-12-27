@@ -70,6 +70,7 @@ private fun WeatherCard(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val weather = context.telemetry.weather
   val unit = context.unitSystem
   val tempUnit = UnitConversions.temperatureUnitLabel(unit)
@@ -77,10 +78,10 @@ private fun WeatherCard(
   val tempC = weather.temperatureCelsius
 
   val (badgeText, badgeColor) = when {
-    weather.isSimulated -> "SIM" to colors.warning
-    weather.isCached && tempC != null -> "CACHED" to colors.warning
-    tempC != null -> "LIVE" to colors.success
-    else -> "WAIT" to colors.textMuted
+    weather.isSimulated -> strings.sim to colors.warning
+    weather.isCached && tempC != null -> strings.cached to colors.warning
+    tempC != null -> strings.live to colors.success
+    else -> strings.wait to colors.textMuted
   }
 
   val iconVector = weatherIcon(weather.condition, weather.isDay)
@@ -93,7 +94,7 @@ private fun WeatherCard(
   }
 
   CockpitCard(
-    title = "Weather",
+    title = strings.weatherTitle,
     badgeText = badgeText,
     badgeColor = badgeColor,
     headerIcon = iconVector,
@@ -113,7 +114,7 @@ private fun WeatherCard(
         } else {
           Icon(
             imageVector = Icons.Rounded.Refresh,
-            contentDescription = "Refresh weather",
+            contentDescription = strings.refresh,
             tint = colors.textSecondary,
           )
         }
@@ -144,7 +145,7 @@ private fun WeatherCard(
           ) {
             Icon(
               imageVector = iconVector,
-              contentDescription = weather.conditionLabel,
+              contentDescription = strings.weatherConditionLabel(weather.condition),
               tint = conditionTint,
               modifier = Modifier.size(42.dp),
             )
@@ -168,7 +169,7 @@ private fun WeatherCard(
               )
             }
             Text(
-              text = weather.errorMessage ?: weather.conditionLabel,
+              text = weather.errorMessage ?: strings.weatherConditionLabel(weather.condition),
               style = MaterialTheme.typography.bodyMedium,
               color = if (weather.errorMessage != null) colors.warning else colors.textSecondary,
               maxLines = 1,
@@ -187,7 +188,7 @@ private fun WeatherCard(
             color = colors.textMuted,
           )
           Text(
-            text = weather.errorMessage ?: "Awaiting GPS fix or Demo Mode for local weather",
+            text = weather.errorMessage ?: strings.weatherAwaitingGps,
             style = MaterialTheme.typography.bodySmall,
             color = colors.textMuted,
             maxLines = 2,
@@ -203,19 +204,19 @@ private fun WeatherCard(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         MetricTile(
-          label = "Feels",
+          label = strings.weatherFeels,
           value = weather.feelsLikeCelsius?.let { UnitConversions.formatTemperature(it, unit) } ?: "--",
           unit = tempUnit,
           modifier = Modifier.weight(1f),
         )
         MetricTile(
-          label = "Wind",
+          label = strings.weatherWind,
           value = weather.windSpeedMps?.let { UnitConversions.formatSpeed(it, unit) } ?: "--",
           unit = speedUnit,
           modifier = Modifier.weight(1f),
         )
         MetricTile(
-          label = "Humidity",
+          label = strings.weatherHumidity,
           value = weather.humidityPercent?.toString() ?: "--",
           unit = "%",
           valueColor = conditionTint,

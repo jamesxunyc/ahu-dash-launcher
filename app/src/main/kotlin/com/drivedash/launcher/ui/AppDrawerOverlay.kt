@@ -48,6 +48,7 @@ fun AppDrawerOverlay(
   modifier: Modifier = Modifier,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   var pinMode by remember { mutableStateOf(false) }
 
   val shape = RoundedCornerShape(24.dp)
@@ -78,15 +79,15 @@ fun AppDrawerOverlay(
     ) {
       Column {
         Text(
-          text = "Applications",
+          text = strings.appsTitle,
           style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
           color = colors.textPrimary,
         )
         Text(
           text = if (pinMode) {
-            "Tap any app to pin or unpin it from the left dock"
+            strings.appsPinHint
           } else {
-            "${apps.size} installed apps — tap to launch"
+            "${apps.size} ${strings.appsCountSuffix}"
           },
           style = MaterialTheme.typography.bodySmall,
           color = if (pinMode) colors.secondary else colors.textMuted,
@@ -94,13 +95,13 @@ fun AppDrawerOverlay(
       }
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CockpitPillButton(
-          text = if (pinMode) "Done Pinning" else "Pin to Dock",
+          text = if (pinMode) strings.appsDonePinning else strings.appsPinToDock,
           selected = pinMode,
           accentColor = colors.secondary,
           onClick = { pinMode = !pinMode },
         )
         CockpitPillButton(
-          text = "Close",
+          text = strings.close,
           selected = false,
           onClick = onClose,
         )
@@ -113,7 +114,7 @@ fun AppDrawerOverlay(
         contentAlignment = Alignment.Center,
       ) {
         Text(
-          text = "No launchable apps found",
+          text = strings.appsNoneFound,
           style = MaterialTheme.typography.titleMedium,
           color = colors.textMuted,
         )

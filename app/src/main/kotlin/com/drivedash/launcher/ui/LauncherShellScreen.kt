@@ -1,6 +1,7 @@
 package com.drivedash.launcher.ui
 
 import android.os.SystemClock
+import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drivedash.launcher.LauncherOverlay
 import com.drivedash.launcher.LauncherUiState
+import com.drivedash.launcher.core.contracts.AppLanguage
 import com.drivedash.launcher.core.contracts.AutoThemeTrigger
 import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.CustomDockButton
@@ -123,6 +125,7 @@ fun LauncherShellScreen(
   onToggleDemoMode: () -> Unit,
   onToggleThemeMode: () -> Unit,
   onToggleUnitSystem: () -> Unit,
+  onSetAppLanguage: (AppLanguage) -> Unit,
   onSetUnitSystem: (UnitSystem) -> Unit,
   onSetThemeMode: (ThemeMode) -> Unit,
   onSetAutoThemeTrigger: (AutoThemeTrigger) -> Unit,
@@ -270,6 +273,7 @@ fun LauncherShellScreen(
               uiState = uiState,
               moduleRegistry = moduleRegistry,
               autoThemeStatus = autoThemeStatus,
+              onSetAppLanguage = onSetAppLanguage,
               onSetUnitSystem = onSetUnitSystem,
               onSetThemeMode = onSetThemeMode,
               onSetAutoThemeTrigger = onSetAutoThemeTrigger,
@@ -365,6 +369,7 @@ private fun LeftCockpitDock(
   onToggleSettings: () -> Unit,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   val dockWidth = dockButtonSize.dockWidthDp.dp
   val buttonWidth = dockButtonSize.buttonWidthDp.dp
   val buttonHeight = DockSizing.effectiveButtonHeightDp(dockButtonSize, showDockLabels, dockLabelSize).dp
@@ -396,7 +401,7 @@ private fun LeftCockpitDock(
       ) {
         DockIconButton(
           icon = Icons.Rounded.Home,
-          label = "Home",
+          label = strings.dockHome,
           selected = activeOverlay is LauncherOverlay.None,
           buttonWidth = buttonWidth,
           buttonHeight = buttonHeight,
@@ -407,7 +412,7 @@ private fun LeftCockpitDock(
         )
         DockIconButton(
           icon = Icons.Rounded.Apps,
-          label = "Apps",
+          label = strings.dockApps,
           selected = activeOverlay is LauncherOverlay.AppDrawer,
           buttonWidth = buttonWidth,
           buttonHeight = buttonHeight,
@@ -440,7 +445,7 @@ private fun LeftCockpitDock(
               extension.IconContent(modifier = Modifier.size(iconSize))
               if (showDockLabels) {
                 Text(
-                  text = extension.title.split(" ").first(),
+                  text = strings.extensionShortLabel(extension.id, extension.title.split(" ").first()),
                   style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = labelFontSize,
                     lineHeight = labelFontSize * 1.1f,
@@ -512,7 +517,7 @@ private fun LeftCockpitDock(
         if (showDemoButton) {
           DockIconButton(
             icon = Icons.Rounded.Speed,
-            label = "Demo",
+            label = strings.dockDemo,
             selected = demoModeEnabled,
             accentColor = colors.warning,
             buttonWidth = buttonWidth,
@@ -524,9 +529,9 @@ private fun LeftCockpitDock(
           )
         }
         val (themeIcon, themeLabel, themeSelected) = when (themeMode) {
-          ThemeMode.AUTO -> Triple(Icons.Rounded.BrightnessAuto, "Auto", true)
-          ThemeMode.DARK -> Triple(Icons.Rounded.DarkMode, "Night", false)
-          ThemeMode.LIGHT -> Triple(Icons.Rounded.LightMode, "Day", false)
+          ThemeMode.AUTO -> Triple(Icons.Rounded.BrightnessAuto, strings.dockAuto, true)
+          ThemeMode.DARK -> Triple(Icons.Rounded.DarkMode, strings.dockNight, false)
+          ThemeMode.LIGHT -> Triple(Icons.Rounded.LightMode, strings.dockDay, false)
         }
         DockIconButton(
           icon = themeIcon,
@@ -541,7 +546,7 @@ private fun LeftCockpitDock(
         )
         DockIconButton(
           icon = Icons.Rounded.Settings,
-          label = "Set",
+          label = strings.dockSet,
           selected = activeOverlay is LauncherOverlay.Settings,
           buttonWidth = buttonWidth,
           buttonHeight = buttonHeight,
@@ -757,6 +762,8 @@ private fun TopStatusStrip(
   onRequestLocationPermission: () -> Unit,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
+  val locale = DriveDashTheme.locale
   val useGpsTime = uiState.settings.useGpsTime
   val gpsBootOffsetMs = uiState.telemetry.gpsTimeBootOffsetMs
   var nowMillis by remember {
@@ -782,18 +789,21 @@ private fun TopStatusStrip(
   }
 
   val timePattern = if (uiState.settings.use24HourClock) "HH:mm" else "h:mm a"
-  val timeText = remember(nowMillis / 1000L, timePattern) {
-    SimpleDateFormat(timePattern, Locale.getDefault()).format(Date(nowMillis))
+  val timeText = remember(nowMillis / 1000L, timePattern, locale) {
+    SimpleDateFormat(timePattern, locale).format(Date(nowMillis))
   }
-  val dateText = remember(nowMillis / 60_000L) {
-    SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Date(nowMillis))
+  val datePattern = remember(locale) {
+    DateFormat.getBestDateTimePattern(locale, "EEEMMMd")
+  }
+  val dateText = remember(nowMillis / 60_000L, datePattern, locale) {
+    SimpleDateFormat(datePattern, locale).format(Date(nowMillis))
   }
 
   val (gpsLabel, gpsColor) = when {
-    uiState.telemetry.demoModeEnabled -> "SIMULATOR" to colors.warning
-    !uiState.hasLocationPermission -> "GPS NEEDED" to colors.danger
-    uiState.telemetry.speed.origin == TelemetryOrigin.LIVE_GPS -> "GPS LOCKED" to colors.success
-    else -> "SEARCHING GPS" to colors.textMuted
+    uiState.telemetry.demoModeEnabled -> strings.statusSimulator to colors.warning
+    !uiState.hasLocationPermission -> strings.statusGpsNeeded to colors.danger
+    uiState.telemetry.speed.origin == TelemetryOrigin.LIVE_GPS -> strings.statusGpsLocked to colors.success
+    else -> strings.statusSearchingGps to colors.textMuted
   }
 
   val shape = RoundedCornerShape(18.dp)
@@ -856,15 +866,15 @@ private fun TopStatusStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        StatusChip(text = "EDIT LAYOUT", color = colors.secondary)
+        StatusChip(text = strings.statusEditLayout, color = colors.secondary)
         CockpitPillButton(
-          text = "Reset",
+          text = strings.reset,
           selected = false,
           accentColor = colors.warning,
           onClick = onResetWidgetLayout,
         )
         CockpitPillButton(
-          text = "Done",
+          text = strings.done,
           selected = true,
           onClick = onToggleEditLayout,
         )
@@ -875,13 +885,13 @@ private fun TopStatusStrip(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         CockpitPillButton(
-          text = "Grant GPS",
+          text = strings.statusGrantGps,
           selected = true,
           onClick = onRequestLocationPermission,
         )
         if (uiState.settings.showDemoButton) {
           CockpitPillButton(
-            text = "Try Demo",
+            text = strings.statusTryDemo,
             selected = false,
             accentColor = colors.warning,
             onClick = onToggleDemoMode,
@@ -913,12 +923,12 @@ private fun TopStatusStrip(
           ) {
             Icon(
               imageVector = Icons.Rounded.DashboardCustomize,
-              contentDescription = "Edit layout",
+              contentDescription = strings.statusEditLayout,
               tint = colors.textSecondary,
               modifier = Modifier.size(16.dp),
             )
             Text(
-              text = "Layout",
+              text = strings.statusLayout,
               style = MaterialTheme.typography.labelMedium,
               color = colors.textSecondary,
             )
@@ -962,6 +972,7 @@ private fun DashboardCanvas(
   onMoveWidget: (String, Int) -> Unit,
 ) {
   val colors = DriveDashTheme.colors
+  val strings = DriveDashTheme.strings
   if (modules.isEmpty()) {
     Box(
       modifier = Modifier
@@ -972,7 +983,7 @@ private fun DashboardCanvas(
       contentAlignment = Alignment.Center,
     ) {
       Text(
-        text = "No dashboard modules enabled — open Settings to turn modules back on.",
+        text = strings.emptyModulesMessage,
         style = MaterialTheme.typography.titleMedium,
         color = colors.textMuted,
       )
@@ -1074,9 +1085,9 @@ private fun DashboardCanvas(
                   controls = {
                     SecondaryResizeBar(
                       sizeLabel = if (row.autoExpanded && sizePreset.colSpan == 1) {
-                        "${sizePreset.label} • Fill"
+                        "${strings.widgetSizeLabel(sizePreset)} • ${strings.fillSuffix}"
                       } else {
-                        sizePreset.label
+                        strings.widgetSizeLabel(sizePreset)
                       },
                       canMoveUp = index > 0,
                       canMoveDown = index < orderedIds.lastIndex,
@@ -1131,7 +1142,7 @@ private fun DashboardCanvas(
                 )
               } else {
                 SecondaryResizeBar(
-                  sizeLabel = sizePreset.label,
+                  sizeLabel = strings.widgetSizeLabel(sizePreset),
                   canMoveUp = index > 0,
                   canMoveDown = index < orderedIds.lastIndex,
                   onMoveUp = { onMoveWidget(module.id, -1) },
@@ -1190,25 +1201,26 @@ private fun HeroResizeBar(
   widthLabel: String,
   onCycleWidth: () -> Unit,
 ) {
-  val colors = DriveDashTheme.colors
-  Row(
-    modifier = Modifier
-      .clip(RoundedCornerShape(50))
-      .background(colors.canvas.copy(alpha = 0.92f))
-      .border(1.dp, colors.secondary, RoundedCornerShape(50))
-      .clickable(onClick = onCycleWidth)
-      .padding(horizontal = 14.dp, vertical = 7.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
-  ) {
-    Icon(
-      imageVector = Icons.Rounded.AspectRatio,
-      contentDescription = "Cycle width",
-      tint = colors.secondary,
-      modifier = Modifier.size(16.dp),
-    )
-    Text(
-      text = "Width: $widthLabel",
+    val colors = DriveDashTheme.colors
+    val strings = DriveDashTheme.strings
+    Row(
+      modifier = Modifier
+        .clip(RoundedCornerShape(50))
+        .background(colors.canvas.copy(alpha = 0.92f))
+        .border(1.dp, colors.secondary, RoundedCornerShape(50))
+        .clickable(onClick = onCycleWidth)
+        .padding(horizontal = 14.dp, vertical = 7.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Icon(
+        imageVector = Icons.Rounded.AspectRatio,
+        contentDescription = strings.widthLabel,
+        tint = colors.secondary,
+        modifier = Modifier.size(16.dp),
+      )
+      Text(
+        text = "${strings.widthLabel}: $widthLabel",
       style = MaterialTheme.typography.labelMedium,
       color = colors.textPrimary,
     )
