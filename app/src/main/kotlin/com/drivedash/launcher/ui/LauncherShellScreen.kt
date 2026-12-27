@@ -1,5 +1,6 @@
 package com.drivedash.launcher.ui
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,9 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Home
@@ -66,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drivedash.launcher.LauncherOverlay
 import com.drivedash.launcher.LauncherUiState
+import com.drivedash.launcher.core.contracts.AutoThemeTrigger
+import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.CustomDockButton
 import com.drivedash.launcher.core.contracts.DashboardActions
 import com.drivedash.launcher.core.contracts.DashboardContext
@@ -84,6 +87,7 @@ import com.drivedash.launcher.core.contracts.UnitConversions
 import com.drivedash.launcher.core.contracts.UnitSystem
 import com.drivedash.launcher.core.contracts.WidgetSizePreset
 import com.drivedash.launcher.core.contracts.WidgetSlot
+import com.drivedash.launcher.core.data.GpsClockSync
 import com.drivedash.launcher.core.data.InstalledApp
 import com.drivedash.launcher.core.designsystem.CockpitPillButton
 import com.drivedash.launcher.core.designsystem.DriveDashTheme
@@ -98,6 +102,7 @@ import kotlinx.coroutines.delay
 fun LauncherShellScreen(
   uiState: LauncherUiState,
   moduleRegistry: ModuleRegistry,
+  autoThemeStatus: String,
   dashboardActions: DashboardActions,
   onGoHome: () -> Unit,
   onToggleAppDrawer: () -> Unit,
@@ -120,8 +125,11 @@ fun LauncherShellScreen(
   onToggleUnitSystem: () -> Unit,
   onSetUnitSystem: (UnitSystem) -> Unit,
   onSetThemeMode: (ThemeMode) -> Unit,
+  onSetAutoThemeTrigger: (AutoThemeTrigger) -> Unit,
   onSetKeepScreenOn: (Boolean) -> Unit,
   onSetUse24HourClock: (Boolean) -> Unit,
+  onSetUseGpsTime: (Boolean) -> Unit,
+  onSetCompassStyle: (CompassStyle) -> Unit,
   onSetDemoMode: (Boolean) -> Unit,
   onSetShowDemoButton: (Boolean) -> Unit,
   onSetAutoFillEmptySpaces: (Boolean) -> Unit,
@@ -142,11 +150,17 @@ fun LauncherShellScreen(
   val installedAppsByPackage = remember(uiState.installedApps) {
     uiState.installedApps.associateBy { it.packageName }
   }
-  val dashboardContext = remember(uiState.telemetry, uiState.settings.unitSystem, dashboardActions) {
+  val dashboardContext = remember(
+    uiState.telemetry,
+    uiState.settings.unitSystem,
+    uiState.settings.compassStyle,
+    dashboardActions,
+  ) {
     DashboardContext(
       telemetry = uiState.telemetry,
       unitSystem = uiState.settings.unitSystem,
       actions = dashboardActions,
+      compassStyle = uiState.settings.compassStyle,
     )
   }
 
@@ -182,7 +196,6 @@ fun LauncherShellScreen(
       themeMode = uiState.settings.themeMode,
       demoModeEnabled = uiState.settings.demoModeEnabled,
       showDemoButton = uiState.settings.showDemoButton,
-      isEditingLayout = uiState.isEditingLayout,
       dockButtonSize = uiState.settings.dockButtonSize,
       showDockLabels = uiState.settings.showDockLabels,
       dockLabelSize = uiState.settings.dockLabelSize,
@@ -192,8 +205,6 @@ fun LauncherShellScreen(
       onGoHome = onGoHome,
       onToggleAppDrawer = onToggleAppDrawer,
       onOpenExtension = onOpenExtension,
-      onOpenAddDockButton = onOpenAddDockButton,
-      onOpenEditDockButton = onOpenEditDockButton,
       onLaunchApp = onLaunchApp,
       onToggleDemoMode = onToggleDemoMode,
       onToggleThemeMode = onToggleThemeMode,
@@ -258,10 +269,14 @@ fun LauncherShellScreen(
             SettingsOverlay(
               uiState = uiState,
               moduleRegistry = moduleRegistry,
+              autoThemeStatus = autoThemeStatus,
               onSetUnitSystem = onSetUnitSystem,
               onSetThemeMode = onSetThemeMode,
+              onSetAutoThemeTrigger = onSetAutoThemeTrigger,
               onSetKeepScreenOn = onSetKeepScreenOn,
               onSetUse24HourClock = onSetUse24HourClock,
+              onSetUseGpsTime = onSetUseGpsTime,
+              onSetCompassStyle = onSetCompassStyle,
               onSetDemoMode = onSetDemoMode,
               onSetShowDemoButton = onSetShowDemoButton,
               onSetAutoFillEmptySpaces = onSetAutoFillEmptySpaces,
@@ -302,7 +317,7 @@ fun LauncherShellScreen(
               onSave = onSaveCustomDockButton,
               onDelete = onDeleteCustomDockButton,
               onMove = onMoveCustomDockButton,
-              onClose = onGoHome,
+              onClose = onToggleSettings,
             )
           }
 
@@ -316,7 +331,7 @@ fun LauncherShellScreen(
                 extension.PanelContent(
                   context = dashboardContext,
                   onClose = onGoHome,
-                  modifier = Modifier.fillMaxWidth(0.92f),
+                  modifier = Modifier.fillMaxSize(),
                 )
               }
             } else {
@@ -335,7 +350,6 @@ private fun LeftCockpitDock(
   themeMode: ThemeMode,
   demoModeEnabled: Boolean,
   showDemoButton: Boolean,
-  isEditingLayout: Boolean,
   dockButtonSize: DockButtonSize,
   showDockLabels: Boolean,
   dockLabelSize: DockLabelSize,
@@ -345,8 +359,6 @@ private fun LeftCockpitDock(
   onGoHome: () -> Unit,
   onToggleAppDrawer: () -> Unit,
   onOpenExtension: (String) -> Unit,
-  onOpenAddDockButton: () -> Unit,
-  onOpenEditDockButton: (String) -> Unit,
   onLaunchApp: (String) -> Unit,
   onToggleDemoMode: () -> Unit,
   onToggleThemeMode: () -> Unit,
@@ -447,27 +459,14 @@ private fun LeftCockpitDock(
       customDockButtons.forEach { button ->
         val app = installedAppsByPackage[button.packageName]
         val customVector = dockIconVector(button.iconStyle)
-        val isBeingEdited = activeOverlay is LauncherOverlay.DockButtonEditor &&
-          activeOverlay.editingButtonId == button.id
         DockSlotContainer(
-          selected = isBeingEdited || isEditingLayout,
-          accentColor = if (isEditingLayout) colors.secondary else colors.primary,
+          selected = false,
+          accentColor = colors.primary,
           buttonWidth = buttonWidth,
           buttonHeight = buttonHeight,
-          onClick = {
-            if (isEditingLayout) {
-              onOpenEditDockButton(button.id)
-            } else {
-              onLaunchApp(button.packageName)
-            }
-          },
-          onLongClick = { onOpenEditDockButton(button.id) },
+          onClick = { onLaunchApp(button.packageName) },
         ) {
-          val tint = when {
-            isEditingLayout -> colors.secondary
-            isBeingEdited -> colors.primary
-            else -> colors.textSecondary
-          }
+          val tint = colors.textSecondary
           Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -503,21 +502,6 @@ private fun LeftCockpitDock(
           }
         }
       }
-
-      val isAddingButton = activeOverlay is LauncherOverlay.DockButtonEditor &&
-        activeOverlay.editingButtonId == null
-      DockIconButton(
-        icon = Icons.Rounded.Add,
-        label = "Add",
-        selected = isAddingButton,
-        accentColor = colors.success,
-        buttonWidth = buttonWidth,
-        buttonHeight = buttonHeight,
-        iconSize = iconSize,
-        showLabel = showDockLabels,
-        labelFontSize = labelFontSize,
-        onClick = onOpenAddDockButton,
-      )
     }
 
     val bottomSection: @Composable () -> Unit = {
@@ -539,10 +523,15 @@ private fun LeftCockpitDock(
             onClick = onToggleDemoMode,
           )
         }
+        val (themeIcon, themeLabel, themeSelected) = when (themeMode) {
+          ThemeMode.AUTO -> Triple(Icons.Rounded.BrightnessAuto, "Auto", true)
+          ThemeMode.DARK -> Triple(Icons.Rounded.DarkMode, "Night", false)
+          ThemeMode.LIGHT -> Triple(Icons.Rounded.LightMode, "Day", false)
+        }
         DockIconButton(
-          icon = if (themeMode == ThemeMode.DARK) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-          label = if (themeMode == ThemeMode.DARK) "Day" else "Night",
-          selected = false,
+          icon = themeIcon,
+          label = themeLabel,
+          selected = themeSelected,
           buttonWidth = buttonWidth,
           buttonHeight = buttonHeight,
           iconSize = iconSize,
@@ -768,10 +757,26 @@ private fun TopStatusStrip(
   onRequestLocationPermission: () -> Unit,
 ) {
   val colors = DriveDashTheme.colors
-  var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-  LaunchedEffect(Unit) {
+  val useGpsTime = uiState.settings.useGpsTime
+  val gpsBootOffsetMs = uiState.telemetry.gpsTimeBootOffsetMs
+  var nowMillis by remember {
+    mutableLongStateOf(
+      GpsClockSync.resolveTimeMillis(
+        useGpsTime = useGpsTime,
+        gpsBootOffsetMs = gpsBootOffsetMs,
+        elapsedRealtimeMs = SystemClock.elapsedRealtime(),
+        systemTimeMs = System.currentTimeMillis(),
+      ),
+    )
+  }
+  LaunchedEffect(useGpsTime, gpsBootOffsetMs) {
     while (true) {
-      nowMillis = System.currentTimeMillis()
+      nowMillis = GpsClockSync.resolveTimeMillis(
+        useGpsTime = useGpsTime,
+        gpsBootOffsetMs = gpsBootOffsetMs,
+        elapsedRealtimeMs = SystemClock.elapsedRealtime(),
+        systemTimeMs = System.currentTimeMillis(),
+      )
       delay(1_000L)
     }
   }
@@ -795,7 +800,7 @@ private fun TopStatusStrip(
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .height(56.dp)
+      .height(60.dp)
       .clip(shape)
       .background(
         brush = Brush.verticalGradient(
@@ -821,15 +826,28 @@ private fun TopStatusStrip(
       Text(
         text = timeText,
         style = MaterialTheme.typography.headlineMedium.copy(
-          fontSize = 24.sp,
+          fontSize = 26.sp,
           fontWeight = FontWeight.Bold,
         ).tabular(),
         color = colors.textPrimary,
+        maxLines = 1,
+        softWrap = false,
+      )
+      Box(
+        modifier = Modifier
+          .width(1.5.dp)
+          .height(22.dp)
+          .background(colors.borderHighlight.copy(alpha = 0.65f)),
       )
       Text(
         text = dateText,
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.textMuted,
+        style = MaterialTheme.typography.titleMedium.copy(
+          fontSize = 21.sp,
+          fontWeight = FontWeight.SemiBold,
+        ).tabular(),
+        color = colors.textSecondary,
+        maxLines = 1,
+        softWrap = false,
       )
     }
 

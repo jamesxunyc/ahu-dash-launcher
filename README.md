@@ -1,29 +1,33 @@
 # AHU Dash Launcher
 
-**Current Version:** `v1.0` (`versionCode = 1`, `versionName = "1.0"`)
+**Current Version:** `v1.1` (`versionCode = 2`, `versionName = "1.1"`)
 
 **AHU Dash Launcher** is an extensible, landscape-first Android Home Launcher (`com.drivedash.launcher`) built for dashboard-mounted tablets and Android OS car head units.
 
-> **Strict Non-Navigation Design:** AHU Dash Launcher intentionally includes **no maps, no routing, and no turn-by-turn navigation**. GPS is used exclusively for live speed, trip distance/odometer, compass bearing, altitude, GPS signal diagnostics, and querying local weather from the keyless Open-Meteo API.
+## Designed For
+
+- **Android Head Units Without Continuous Internet:** Built offline-first for vehicles that do not have a constant cellular or Wi-Fi connection while driving. Speedometer, trip/odometer, GPS status, compass/altitude, offline sunrise/sunset auto theme, optional GPS satellite clock, local/USB MP3 playback, FM/AM/DAB radio, Bluetooth ELM327 OBD2, and Hands-Free Phone all work completely offline. Local weather automatically caches its last reading when briefly connected.
+- **Low-Spec Hardware & Older Tablets:** Designed to stay snappy on modest head-unit CPUs and limited RAM/storage — lightweight multi-module architecture, zero heavy map SDKs or tile caches, and an R8-minified, resource-shrunk release APK (~1.4 MB).
+- **Simple, Distraction-Light Driving Dashboard:** Made for drivers who want a clean, glanceable instrument cluster and quick media/phone controls **without navigation clutter**.
+
+> **Strict Non-Navigation Design:** AHU Dash Launcher intentionally includes **no maps, no routing, and no turn-by-turn navigation**. GPS is used exclusively for live speed, trip distance/odometer, compass bearing, altitude, GPS signal diagnostics, optional satellite date/time sync, offline sunrise/sunset calculation, and querying local weather from the keyless Open-Meteo API when online.
 
 ---
 
-## Key Features (`v1.0`)
+## Key Features (`v1.1`)
 
 - **Real-Time GPS Speedometer (`:feature:speedometer`)** — Animated 240° radial gauge with multi-stop gradient sweep, glowing tip orb, numeric scale ticks, ultra-large tabular digits, MPH / KM/H toggle, average speed, max speed, and GPS accuracy.
 - **Trip & Distance Tracker (`:feature:trip`)** — Simultaneous Trip A & Trip B counters, persistent total odometer, drive time (`HH:MM:SS`), average speed, and two-tap safety reset.
 - **Live Local Weather (`:feature:weather`)** — Keyless [Open-Meteo](https://open-meteo.com/) integration using current coordinates, cached offline automatically with `LIVE` / `CACHED` / `SIM` status chips and condition-aware ambient tints.
-- **GPS Status & Satellite Diagnostics (`:feature:gps`)** — Real `GnssStatus` satellite counts (used / in view), 5-bar animated signal strength meter, accuracy, fix age, provider, and raw coordinates (no maps or routing).
-- **Compass & Altitude (`:feature:compass`)** — Smooth edge-faded horizontal heading tape (GPS bearing while moving, rotation-vector sensor when stationary) and elevation readout.
-- **Resizable Cockpit Layout & Auto-Fill** — Tap **Layout** in the top status strip (or open **Settings → Dashboard Layout & Sizing**) to cycle speedometer width (`32%` / `40%` / `48%`), resize widgets (`Half` / `Wide` / `Tall` / `Large`), reorder cards (`▲` / `▼`), and automatically stretch lone widgets to fill empty grid spaces.
-- **Custom Dock App Buttons & Sizing** — Tap **`+ Add`** in the left dock (or **Settings → Custom Dock Buttons**) to add buttons pointing to any installed app or custom package ID with your own short label and icon style. Long-press any custom dock button (or tap it during **Layout** mode) to edit, reorder, or remove it. Adjust **Button Size** (`Small` / `Medium` / `Large` / `XL`), **Text Size** (`11–17 sp`), or disable **Show Button Text Labels** for larger icon-only dock buttons in **Settings → Dock Appearance & Sizing**.
-- **Dark & Daylight Cockpit Themes** — Sleek OLED dark instrument cluster theme plus a crisp, high-contrast shaded Daylight mode with opaque tinted active states for easy daytime visibility.
-- **Built-in Driving Simulator (Demo Mode)** — Test the entire cockpit indoors without driving. Feeds smooth speed, trip distance, GPS satellite lock, heading, elevation, sample weather, and simulated OBD2 engine telemetry. The dock **Demo** button can be hidden in **Settings → Show Demo Button in Dock**.
-- **Extensible Plug-In Architecture (`:core:contracts` + `:feature:extensions`)** — Ready-to-implement contracts and dock/dashboard stubs for:
-  - **Bluetooth OBD2 (ELM327)** — `Obd2AdapterContract` + live-wired `Obd2DashboardModule`
-  - **Local MP3 / USB Player** — `LocalMediaPlayerContract` + `Mp3PlayerDockExtension`
-  - **FM / AM / DAB Radio Tuner** — `RadioTunerContract` + `RadioDockExtension`
-  - **Bluetooth HFP Phone** — `HandsFreePhoneContract` + `PhoneDockExtension`
+- **GPS Status, Satellite Diagnostics & Optional GPS Clock (`:feature:gps`)** — Real `GnssStatus` satellite counts (used / in view), 5-bar animated signal strength meter, accuracy, fix age, provider, raw coordinates (no maps or routing), and an optional **Use GPS Date & Time** setting that derives accurate launcher clock/date and Auto Sunrise/Sunset time from GPS satellites using the monotonic uptime clock.
+- **Compass & Altitude (`:feature:compass`)** — Configurable between a traditional **Round Compass** rose (default) and a smooth edge-faded **Horizontal Tape** with shortest-arc animation (GPS bearing while moving, rotation-vector sensor when stationary) and elevation readout.
+- **Bluetooth ELM327 OBD2 (`:feature:obd2`)** — Real SPP/RFCOMM ELM327 adapter pairing, auto-reconnect, live Mode 01 PIDs (RPM, speed, coolant temp, throttle, engine load, fuel level, battery voltage `ATRV`), and Mode 03/04 DTC fault-code scanner & clearer.
+- **Local MP3 / USB Audio Player (`:feature:mp3`)** — Scans device/USB audio via `MediaStore`, plays local tracks with audio-focus management, large driver-safe transport controls, live scrubber, folder filter chips, shuffle, repeat modes, and a matching **Music Player** now-playing dashboard card.
+- **FM / AM / DAB & Stream Radio Tuner (`:feature:radio`)** — Frequency dial with step/seek tuning and 6 persistent presets per band (broadcasts `com.drivedash.launcher.ACTION_RADIO_TUNE` for MCU tuner bridges), live internet `STREAM` playback with curated public stations and custom stream URLs, plus a matching **FM / Radio** now-playing dashboard card.
+- **Hands-Free Bluetooth Phone (`:feature:phone`)** — Bluetooth HFP headset status monitoring, large driver-safe keypad, active call timer with Mute/Speaker/Answer/Hang Up controls, persistent Quick-Dial Favorites, and `CallLog` recent calls.
+- **Resizable Cockpit Layout & Auto-Fill** — Tap **Layout** in the top status strip (or **Settings → Dashboard Layout & Sizing**) to cycle speedometer width (`32%` / `40%` / `48%`), resize widgets (`Half` / `Wide` / `Tall` / `Large`), reorder cards (`▲` / `▼`), and automatically stretch lone widgets to fill empty grid spaces.
+- **Custom Dock App Buttons & Sizing** — Configure buttons in **Settings → Custom Dock Buttons** pointing to any installed app or custom package ID with your own short label and icon style (edit, reorder, or remove there with no `+` clutter in the dock). Adjust **Button Size** (`Small` / `Medium` / `Large` / `XL`), **Text Size** (`11–17 sp`), or disable labels for larger icon-only dock buttons.
+- **Dark, Daylight & Auto Cockpit Themes + Driving Simulator** — Defaults to **Auto** mode supporting **Sunrise / Sunset** (default, offline GPS solar math with fallback), **System / Headlights** (Android night mode), or **Ambient Light Sensor** (with anti-flicker hysteresis), alongside OLED dark and crisp shaded Daylight modes, plus a built-in Driving Simulator whose dock button can be hidden in Settings.
 
 ---
 
@@ -33,7 +37,7 @@
 AHU Dash Launcher/
 ├── app/                     # Home Launcher shell (CATEGORY_HOME), dock, app drawer, editor, settings
 ├── core/
-│   ├── contracts/           # UnitSystem, TelemetrySnapshot, TelemetryBus, DashboardModule, DockExtension, WidgetLayout, DockSizing
+│   ├── contracts/           # Shared contracts: TelemetryBus, DashboardModule, DockExtension, OBD2/MP3/Radio/Phone interfaces
 │   ├── designsystem/        # Dark/Light cockpit palettes, tabular typography, CockpitCard / MetricTile / PillButton / ProgressBar
 │   └── data/                # TripTrackerEngine, OpenMeteoClient, WeatherRepository, GPS/GNSS & Simulator sources, SharedPreferences
 └── feature/
@@ -41,8 +45,11 @@ AHU Dash Launcher/
     ├── trip/                # Trip A/B & odometer module
     ├── weather/             # Open-Meteo local weather module
     ├── gps/                 # GNSS satellite lock, signal bars & fix diagnostics module
-    ├── compass/             # Horizontal heading tape & altitude module
-    └── extensions/          # OBD2 dashboard card + MP3, Radio & Phone dock extension stubs
+    ├── compass/             # Round compass / horizontal heading tape & altitude module
+    ├── obd2/                # Real Bluetooth ELM327 OBD2 driver, PID parser, dashboard card & DTC scanner
+    ├── mp3/                 # Local / USB MediaStore audio player & queue engine
+    ├── radio/               # FM / AM / DAB tuner + live internet radio streaming
+    └── phone/               # Bluetooth HFP & telephony hands-free dialer, favorites & recents
 ```
 
 ---
@@ -60,43 +67,34 @@ $env:ANDROID_HOME = 'C:\Users\jianc\AppData\Local\Android\Sdk'
 ```
 
 - Output APK: `app\build\outputs\apk\release\app-release.apk` (R8 minified, resource-shrunk, non-debuggable).
-- Signing: To sign with your own release key, create a gitignored `keystore.properties` in the project root with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword` (otherwise it falls back to the local debug key for convenience).
-- Install on a tablet or Android head unit and select **AHU Dash Launcher** as the default Home app.
+- Signing: Create a gitignored `keystore.properties` in the project root with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword` (falls back to the local debug key when absent).
 - Prebuilt release APKs are published on [GitHub Releases](https://github.com/jamesxunyc/ahu-dash-launcher/releases).
 
 ---
 
 ## Pending Features & Versioning
 
-All planned features and future enhancements are tracked in **[pending.md](pending.md)**.
+Remaining roadmap items and follow-up enhancements are tracked in **[pending.md](pending.md)**.
 
-**Versioning rule:** Whenever a feature change is large enough (such as completing a new core module or major UX upgrade), roll `versionCode` and `versionName` forward in `app/build.gradle.kts` and the Settings subtitle, update this `README.md` (Current Version, Key Features, Changelog), check off completed items in `pending.md`, and tag a new release on GitHub.
-
----
-
-## Extending AHU Dash Launcher
-
-### 1. Add a Bluetooth ELM327 OBD2 Reader
-1. Implement `com.drivedash.launcher.core.contracts.Obd2AdapterContract` in `:feature:extensions` (or a new `:feature:obd2` module) to connect over Bluetooth SPP/BLE and poll standard PIDs (`0x0C` RPM, `0x05` coolant temp, `0x11` throttle, `AT RV` battery voltage).
-2. Emit each parsed `Obd2Telemetry` snapshot into `container.telemetryBus.publishExternalObd2(telemetry)`.
-3. `Obd2DashboardModule` automatically switches from `ELM327 READY` / `SIM` to `LIVE` with zero shell changes.
-
-### 2. Add MP3 Player, Radio, or Hands-Free Phone
-1. Implement the matching contract in `core/contracts/src/main/kotlin/com/drivedash/launcher/core/contracts/FutureServiceContracts.kt` (`LocalMediaPlayerContract`, `RadioTunerContract`, or `HandsFreePhoneContract`).
-2. Update the corresponding `DockExtension.PanelContent(...)` in `:feature:extensions` (or replace it with your own `DockExtension` class).
-3. Register it in `DriveDashContainer.moduleRegistry` — it automatically appears in the left dock and in **Settings → Dock Extensions**.
-
-### 3. Add a Custom Dashboard Card
-1. Implement `DashboardModule` with a unique `id`, `preferredSlot` (`HERO_PRIMARY` or `SECONDARY_GRID`), and `@Composable fun Content(context: DashboardContext, modifier: Modifier)`.
-2. Call `moduleRegistry.registerModule(MyCustomModule())` in `DriveDashContainer`.
-3. The launcher renders it automatically and adds a toggle switch in **Settings → Dashboard Modules**.
+**Versioning rule:** Whenever a feature change is large enough, roll `versionCode` and `versionName` forward in `app/build.gradle.kts` and the Settings subtitle, update this `README.md`, check off completed items in `pending.md`, and publish a new GitHub Release.
 
 ---
 
 ## Changelog
 
-### `v1.0` (Initial Release)
-- Complete non-navigation landscape-first Android Home Launcher (`minSdk = 26`, `targetSdk = 35`).
-- Added Speedometer, Trip A/B & Odometer, Open-Meteo Weather, GNSS GPS Status, Compass & Altitude, and ELM327-ready OBD2 modules.
+### `v1.1`
+- Implemented **Bluetooth ELM327 OBD2** (`:feature:obd2`): paired adapter discovery, auto-connect, real-time Mode 01 PIDs, battery voltage (`ATRV`), and Mode 03/04 DTC scan/clear.
+- Implemented **Local MP3 / USB Audio Player** (`:feature:mp3`): `MediaStore` scanner, folder filters, playback with audio focus, scrubber, shuffle, and repeat modes.
+- Implemented **Radio Tuner** (`:feature:radio`): FM/AM/DAB tuning dial with 6 persistent presets per band, `ACTION_RADIO_TUNE` MCU bridge broadcast, and live internet radio streaming with custom stream management.
+- Implemented **Hands-Free Phone** (`:feature:phone`): Bluetooth HFP status, driver-safe dial pad, live call timer with Mute/Speaker/Answer/Hang Up, persistent Quick-Dial Favorites, and `CallLog` recents.
+- Expanded runtime permissions gracefully (installable on Wi-Fi tablets without telephony/Bluetooth hardware).
+- Added matching **Music Player** and **FM / Radio** now-playing dashboard cards, larger status-bar date display, and moved custom dock button management exclusively into Settings (no `+` button in the dock).
+- Added configurable **Traditional Round Compass** style (now default, with **Horizontal Tape** option) and shortest-arc bearing animation.
+- Added **Auto** day/night theme mode (now default) with configurable **Sunrise / Sunset** (offline GPS solar math), **System / Headlights**, and **Light Sensor** (with anti-flicker hysteresis) triggers.
+- Added optional **Use GPS Date & Time** setting syncing launcher clock/date, GPS fix age, and Auto Sunrise/Sunset from GPS satellites via the monotonic uptime clock.
+- Added a custom modern speedometer adaptive app icon (with Android 13+ monochrome layer and matching legacy mipmap PNGs).
+
+### `v1.0`
+- Initial non-navigation landscape-first Android Home Launcher (`minSdk = 26`, `targetSdk = 35`).
+- Added Speedometer, Trip A/B & Odometer, Open-Meteo Weather, GNSS GPS Status, Compass & Altitude modules.
 - Added resizable auto-fill dashboard layout, custom dock app buttons with editable icon/label, customizable dock button & text sizing with icon-only mode, hideable Demo Simulator button, and OLED Dark / shaded Daylight themes.
-- Published extensible contracts for future Bluetooth OBD2, Local MP3 Player, Radio Tuner, and Hands-Free Phone integrations.

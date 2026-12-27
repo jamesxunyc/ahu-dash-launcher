@@ -39,6 +39,17 @@ class UnitConversionsTest {
   }
 
   @Test
+  fun compassShortestAngle_handlesWrapAroundAndContinuousTurns() {
+    assertEquals(20f, CompassUtils.shortestAngleDelta(350f, 10f), 0.001f)
+    assertEquals(-20f, CompassUtils.shortestAngleDelta(10f, 350f), 0.001f)
+    assertEquals(0f, CompassUtils.shortestAngleDelta(0f, 0f), 0.001f)
+    assertEquals(20f, CompassUtils.shortestAngleDelta(-10f, 10f), 0.001f)
+    assertEquals(-10f, CompassUtils.shortestAngleDelta(725f, 355f), 0.001f)
+    assertEquals(715f, CompassUtils.accumulateShortestAngle(725f, 355f), 0.001f)
+    assertEquals(370f, CompassUtils.accumulateShortestAngle(350f, 10f), 0.001f)
+  }
+
+  @Test
   fun formatDuration_formatsHoursMinutesSeconds() {
     assertEquals("00:00:00", UnitConversions.formatDuration(0L))
     assertEquals("01:02:03", UnitConversions.formatDuration(3_723_000L))

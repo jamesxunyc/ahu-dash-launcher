@@ -15,12 +15,14 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.drivedash.launcher.core.contracts.CompassTelemetry
 import com.drivedash.launcher.core.contracts.CompassUtils
 import com.drivedash.launcher.core.contracts.GpsFixState
 import com.drivedash.launcher.core.contracts.GpsStatusTelemetry
 import com.drivedash.launcher.core.contracts.TelemetrySource
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +39,7 @@ data class GpsSample(
   val latitude: Double,
   val longitude: Double,
   val timestampMs: Long,
+  val gpsTimeBootOffsetMs: Long? = null,
 )
 
 /**
@@ -165,6 +168,16 @@ class GpsLocationTelemetrySource(
       )
       onGpsStatusUpdate(lastStatus)
 
+      val nowElapsedMs = SystemClock.elapsedRealtime()
+      val fixElapsedMs = (location.elapsedRealtimeNanos / 1_000_000L).let { nanosMs ->
+        if (nanosMs > 0L && abs(nowElapsedMs - nanosMs) <= 15_000L) nanosMs else nowElapsedMs
+      }
+      val gpsTimeBootOffsetMs = if (location.provider == LocationManager.GPS_PROVIDER) {
+        GpsClockSync.computeBootOffsetMs(location.time, fixElapsedMs)
+      } else {
+        null
+      }
+
       onSample(
         GpsSample(
           speedMps = speedMps,
@@ -178,6 +191,7 @@ class GpsLocationTelemetrySource(
           latitude = location.latitude,
           longitude = location.longitude,
           timestampMs = nowMs,
+          gpsTimeBootOffsetMs = gpsTimeBootOffsetMs,
         ),
       )
     }

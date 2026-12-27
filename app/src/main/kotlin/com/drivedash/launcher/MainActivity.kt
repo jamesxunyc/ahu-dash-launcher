@@ -5,7 +5,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -14,15 +16,24 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.drivedash.launcher.core.contracts.AutoThemeTrigger
+import com.drivedash.launcher.core.contracts.ThemeMode
+import com.drivedash.launcher.core.data.AutoThemeEvaluator
+import com.drivedash.launcher.core.data.GpsClockSync
 import com.drivedash.launcher.core.designsystem.DriveDashTheme
 import com.drivedash.launcher.ui.LauncherShellScreen
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
   private val viewModel: LauncherViewModel by viewModels {
@@ -33,6 +44,24 @@ class MainActivity : ComponentActivity() {
     ActivityResultContracts.RequestMultiplePermissions(),
   ) {
     viewModel.onLocationPermissionResult()
+  }
+
+  private val bluetoothPermissionLauncher = registerForActivityResult(
+    ActivityResultContracts.RequestMultiplePermissions(),
+  ) {
+    viewModel.onBluetoothPermissionResult()
+  }
+
+  private val mediaAudioPermissionLauncher = registerForActivityResult(
+    ActivityResultContracts.RequestPermission(),
+  ) {
+    viewModel.onMediaAudioPermissionResult()
+  }
+
+  private val phonePermissionLauncher = registerForActivityResult(
+    ActivityResultContracts.RequestMultiplePermissions(),
+  ) {
+    viewModel.onPhonePermissionResult()
   }
 
   private val packageChangeReceiver = object : BroadcastReceiver() {
@@ -48,6 +77,79 @@ class MainActivity : ComponentActivity() {
 
     setContent {
       val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+      val systemIsDark = isSystemInDarkTheme()
+      val gpsBootOffsetMs = uiState.telemetry.gpsTimeBootOffsetMs
+      var autoThemeTickMs by remember {
+        mutableLongStateOf(
+          GpsClockSync.resolveTimeMillis(
+            useGpsTime = uiState.settings.useGpsTime,
+            gpsBootOffsetMs = gpsBootOffsetMs,
+            elapsedRealtimeMs = SystemClock.elapsedRealtime(),
+            systemTimeMs = System.currentTimeMillis(),
+          ),
+        )
+      }
+
+      LaunchedEffect(
+        uiState.settings.themeMode,
+        uiState.settings.autoThemeTrigger,
+        uiState.settings.useGpsTime,
+        gpsBootOffsetMs,
+      ) {
+        val useLightSensor = uiState.settings.themeMode == ThemeMode.AUTO &&
+          uiState.settings.autoThemeTrigger == AutoThemeTrigger.LIGHT_SENSOR
+        viewModel.setLightSensorEnabled(useLightSensor)
+
+        if (uiState.settings.themeMode == ThemeMode.AUTO &&
+          uiState.settings.autoThemeTrigger == AutoThemeTrigger.SUNRISE_SUNSET
+        ) {
+          while (true) {
+            autoThemeTickMs = GpsClockSync.resolveTimeMillis(
+              useGpsTime = uiState.settings.useGpsTime,
+              gpsBootOffsetMs = gpsBootOffsetMs,
+              elapsedRealtimeMs = SystemClock.elapsedRealtime(),
+              systemTimeMs = System.currentTimeMillis(),
+            )
+            delay(60_000L)
+          }
+        }
+      }
+
+      val liveLat = if (!uiState.telemetry.demoModeEnabled) uiState.telemetry.latitude else null
+      val liveLon = if (!uiState.telemetry.demoModeEnabled) uiState.telemetry.longitude else null
+      val savedCoords = uiState.lastKnownCoords
+      val resolvedLat = liveLat ?: savedCoords?.first
+      val resolvedLon = liveLon ?: savedCoords?.second
+      val weather = uiState.telemetry.weather
+      val weatherIsDay = if (!weather.isSimulated && weather.temperatureCelsius != null) {
+        weather.isDay
+      } else {
+        null
+      }
+
+      val resolvedTheme = remember(
+        uiState.settings.themeMode,
+        uiState.settings.autoThemeTrigger,
+        systemIsDark,
+        uiState.ambientLight,
+        resolvedLat,
+        resolvedLon,
+        weatherIsDay,
+        uiState.settings.use24HourClock,
+        autoThemeTickMs / 60_000L,
+      ) {
+        AutoThemeEvaluator.resolve(
+          themeMode = uiState.settings.themeMode,
+          trigger = uiState.settings.autoThemeTrigger,
+          isSystemDark = systemIsDark,
+          ambientLight = uiState.ambientLight,
+          latitude = resolvedLat,
+          longitude = resolvedLon,
+          weatherIsDay = weatherIsDay,
+          use24HourClock = uiState.settings.use24HourClock,
+          nowMs = autoThemeTickMs,
+        )
+      }
 
       LaunchedEffect(uiState.settings.keepScreenOn) {
         if (uiState.settings.keepScreenOn) {
@@ -74,13 +176,54 @@ class MainActivity : ComponentActivity() {
           ),
         )
       }
+      val requestBluetoothPermissions = {
+        val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          arrayOf(
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_SCAN,
+          )
+        } else {
+          arrayOf(
+            Manifest.permission.BLUETOOTH,
+            Manifest.permission.BLUETOOTH_ADMIN,
+          )
+        }
+        bluetoothPermissionLauncher.launch(perms)
+      }
+      val requestMediaAudioPermission = {
+        val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+          Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        mediaAudioPermissionLauncher.launch(perm)
+      }
+      val requestPhonePermissions = {
+        val perms = buildList {
+          add(Manifest.permission.CALL_PHONE)
+          add(Manifest.permission.READ_PHONE_STATE)
+          add(Manifest.permission.ANSWER_PHONE_CALLS)
+          add(Manifest.permission.READ_CALL_LOG)
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            add(Manifest.permission.BLUETOOTH_CONNECT)
+          }
+        }.toTypedArray()
+        phonePermissionLauncher.launch(perms)
+      }
 
-      DriveDashTheme(themeMode = uiState.settings.themeMode) {
+      DriveDashTheme(
+        themeMode = uiState.settings.themeMode,
+        resolvedIsDark = resolvedTheme.isDark,
+      ) {
         LauncherShellScreen(
           uiState = uiState,
           moduleRegistry = viewModel.moduleRegistry,
+          autoThemeStatus = resolvedTheme.statusSummary,
           dashboardActions = viewModel.dashboardActions.copy(
             onRequestLocationPermission = requestPermissions,
+            onRequestBluetoothPermission = requestBluetoothPermissions,
+            onRequestMediaAudioPermission = requestMediaAudioPermission,
+            onRequestPhonePermissions = requestPhonePermissions,
           ),
           onGoHome = viewModel::goHome,
           onToggleAppDrawer = viewModel::toggleAppDrawer,
@@ -107,8 +250,11 @@ class MainActivity : ComponentActivity() {
           onToggleUnitSystem = viewModel::toggleUnitSystem,
           onSetUnitSystem = viewModel::setUnitSystem,
           onSetThemeMode = viewModel::setThemeMode,
+          onSetAutoThemeTrigger = viewModel::setAutoThemeTrigger,
           onSetKeepScreenOn = viewModel::setKeepScreenOn,
           onSetUse24HourClock = viewModel::setUse24HourClock,
+          onSetUseGpsTime = viewModel::setUseGpsTime,
+          onSetCompassStyle = viewModel::setCompassStyle,
           onSetDemoMode = viewModel::setDemoMode,
           onSetShowDemoButton = viewModel::setShowDemoButton,
           onSetAutoFillEmptySpaces = viewModel::setAutoFillEmptySpaces,

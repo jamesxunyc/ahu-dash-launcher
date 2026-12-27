@@ -23,12 +23,16 @@ data class DashboardActions(
   val onToggleDemoMode: (Boolean) -> Unit,
   val onOpenExtension: (String) -> Unit,
   val onRequestLocationPermission: () -> Unit = {},
+  val onRequestBluetoothPermission: () -> Unit = {},
+  val onRequestMediaAudioPermission: () -> Unit = {},
+  val onRequestPhonePermissions: () -> Unit = {},
 )
 
 data class DashboardContext(
   val telemetry: TelemetrySnapshot,
   val unitSystem: UnitSystem,
   val actions: DashboardActions,
+  val compassStyle: CompassStyle = CompassStyle.ROUND,
 )
 
 /**

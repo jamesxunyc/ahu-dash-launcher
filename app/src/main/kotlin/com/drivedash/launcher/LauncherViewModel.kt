@@ -3,6 +3,8 @@ package com.drivedash.launcher
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.drivedash.launcher.core.contracts.AutoThemeTrigger
+import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.CustomDockButton
 import com.drivedash.launcher.core.contracts.DashboardActions
 import com.drivedash.launcher.core.contracts.DashboardLayoutEngine
@@ -17,6 +19,7 @@ import com.drivedash.launcher.core.contracts.TripSlot
 import com.drivedash.launcher.core.contracts.UnitSystem
 import com.drivedash.launcher.core.contracts.WidgetSizePreset
 import com.drivedash.launcher.core.contracts.WidgetSlot
+import com.drivedash.launcher.core.data.AmbientLightState
 import com.drivedash.launcher.core.data.InstalledApp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,6 +42,8 @@ data class LauncherUiState(
   val activeOverlay: LauncherOverlay = LauncherOverlay.None,
   val hasLocationPermission: Boolean = false,
   val isEditingLayout: Boolean = false,
+  val ambientLight: AmbientLightState = AmbientLightState(),
+  val lastKnownCoords: Pair<Double, Double>? = null,
 )
 
 class LauncherViewModel(
@@ -56,10 +61,17 @@ class LauncherViewModel(
       container.settingsRepository.settings,
       container.installedAppsRepository.apps,
     ) { telemetry, settings, apps -> Triple(telemetry, settings, apps) },
-    activeOverlay,
-    locationGranted,
-    editingLayout,
-  ) { (telemetry, settings, apps), overlay, hasLocation, isEditing ->
+    combine(
+      activeOverlay,
+      locationGranted,
+      editingLayout,
+      container.ambientLightMonitor.state,
+    ) { overlay, hasLocation, isEditing, ambientLight ->
+      Pair(Pair(overlay, hasLocation), Pair(isEditing, ambientLight))
+    },
+  ) { (telemetry, settings, apps), (overlayLoc, editLight) ->
+    val (overlay, hasLocation) = overlayLoc
+    val (isEditing, ambientLight) = editLight
     LauncherUiState(
       telemetry = telemetry,
       settings = settings,
@@ -67,6 +79,8 @@ class LauncherViewModel(
       activeOverlay = overlay,
       hasLocationPermission = hasLocation,
       isEditingLayout = isEditing,
+      ambientLight = ambientLight,
+      lastKnownCoords = container.settingsRepository.loadLastCoordinates(),
     )
   }.stateIn(
     scope = viewModelScope,
@@ -78,6 +92,8 @@ class LauncherViewModel(
       activeOverlay = activeOverlay.value,
       hasLocationPermission = locationGranted.value,
       isEditingLayout = editingLayout.value,
+      ambientLight = container.ambientLightMonitor.state.value,
+      lastKnownCoords = container.settingsRepository.loadLastCoordinates(),
     ),
   )
 
@@ -92,11 +108,24 @@ class LauncherViewModel(
   fun onStart() {
     locationGranted.value = container.telemetryBus.hasLocationPermission()
     container.telemetryBus.start()
+    container.ambientLightMonitor.onActivityStart()
+    container.obd2Adapter.start()
+    container.phoneController.start()
+    container.localMediaPlayer.refreshPermissionAndScan()
     container.installedAppsRepository.refresh()
   }
 
   fun onStop() {
+    container.ambientLightMonitor.onActivityStop()
     container.telemetryBus.stop()
+  }
+
+  override fun onCleared() {
+    container.obd2Adapter.stop()
+    container.localMediaPlayer.release()
+    container.radioTuner.release()
+    container.phoneController.release()
+    super.onCleared()
   }
 
   fun refreshApps() {
@@ -106,6 +135,19 @@ class LauncherViewModel(
   fun onLocationPermissionResult() {
     locationGranted.value = container.telemetryBus.hasLocationPermission()
     container.telemetryBus.onLocationPermissionChanged()
+  }
+
+  fun onBluetoothPermissionResult() {
+    container.obd2Adapter.onPermissionChanged()
+    container.phoneController.refreshState()
+  }
+
+  fun onMediaAudioPermissionResult() {
+    container.localMediaPlayer.refreshPermissionAndScan()
+  }
+
+  fun onPhonePermissionResult() {
+    container.phoneController.refreshState()
   }
 
   fun goHome() {
@@ -210,14 +252,14 @@ class LauncherViewModel(
         ),
       )
     }
-    activeOverlay.value = LauncherOverlay.None
+    activeOverlay.value = LauncherOverlay.Settings
   }
 
   fun deleteCustomDockButton(buttonId: String) {
     container.settingsRepository.removeCustomDockButton(buttonId)
     val overlay = activeOverlay.value
     if (overlay is LauncherOverlay.DockButtonEditor && overlay.editingButtonId == buttonId) {
-      activeOverlay.value = LauncherOverlay.None
+      activeOverlay.value = LauncherOverlay.Settings
     }
   }
 
@@ -249,6 +291,14 @@ class LauncherViewModel(
     container.settingsRepository.setThemeMode(themeMode)
   }
 
+  fun setAutoThemeTrigger(trigger: AutoThemeTrigger) {
+    container.settingsRepository.setAutoThemeTrigger(trigger)
+  }
+
+  fun setLightSensorEnabled(enabled: Boolean) {
+    container.ambientLightMonitor.setEnabled(enabled)
+  }
+
   fun toggleThemeMode() {
     container.settingsRepository.toggleThemeMode()
   }
@@ -259,6 +309,14 @@ class LauncherViewModel(
 
   fun setUse24HourClock(enabled: Boolean) {
     container.settingsRepository.setUse24HourClock(enabled)
+  }
+
+  fun setUseGpsTime(enabled: Boolean) {
+    container.settingsRepository.setUseGpsTime(enabled)
+  }
+
+  fun setCompassStyle(style: CompassStyle) {
+    container.settingsRepository.setCompassStyle(style)
   }
 
   fun setDemoMode(enabled: Boolean) {

@@ -433,7 +433,7 @@ fun DockButtonEditorOverlay(
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              text = "Tip: Long-press any custom button in the dock to edit or remove it.",
+              text = "Tip: Add, edit, reorder, or remove custom dock buttons anytime in Settings.",
               style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
               color = colors.textMuted,
             )

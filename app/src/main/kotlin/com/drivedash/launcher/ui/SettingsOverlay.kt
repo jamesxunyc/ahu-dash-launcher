@@ -1,5 +1,6 @@
 package com.drivedash.launcher.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,12 +40,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drivedash.launcher.LauncherUiState
+import com.drivedash.launcher.core.contracts.AutoThemeTrigger
+import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.DockButtonSize
 import com.drivedash.launcher.core.contracts.DockLabelSize
 import com.drivedash.launcher.core.contracts.HeroWidthPreset
 import com.drivedash.launcher.core.contracts.ModuleRegistry
 import com.drivedash.launcher.core.contracts.ThemeMode
 import com.drivedash.launcher.core.contracts.UnitSystem
+import com.drivedash.launcher.core.data.GpsClockSync
 import com.drivedash.launcher.core.designsystem.CockpitPillButton
 import com.drivedash.launcher.core.designsystem.DriveDashTheme
 import com.drivedash.launcher.core.designsystem.StatusChip
@@ -54,10 +58,14 @@ import kotlinx.coroutines.delay
 fun SettingsOverlay(
   uiState: LauncherUiState,
   moduleRegistry: ModuleRegistry,
+  autoThemeStatus: String,
   onSetUnitSystem: (UnitSystem) -> Unit,
   onSetThemeMode: (ThemeMode) -> Unit,
+  onSetAutoThemeTrigger: (AutoThemeTrigger) -> Unit,
   onSetKeepScreenOn: (Boolean) -> Unit,
   onSetUse24HourClock: (Boolean) -> Unit,
+  onSetUseGpsTime: (Boolean) -> Unit,
+  onSetCompassStyle: (CompassStyle) -> Unit,
   onSetDemoMode: (Boolean) -> Unit,
   onSetShowDemoButton: (Boolean) -> Unit,
   onSetAutoFillEmptySpaces: (Boolean) -> Unit,
@@ -121,7 +129,7 @@ fun SettingsOverlay(
           color = colors.textPrimary,
         )
         Text(
-          text = "AHU Dash Launcher v1.0 • Real-time driving cockpit (no navigation)",
+          text = "AHU Dash Launcher v1.1 • Real-time driving cockpit (no navigation)",
           style = MaterialTheme.typography.bodySmall,
           color = colors.textMuted,
         )
@@ -175,18 +183,107 @@ fun SettingsOverlay(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            CockpitPillButton(
-              text = "Dark Cockpit",
-              selected = settings.themeMode == ThemeMode.DARK,
-              onClick = { onSetThemeMode(ThemeMode.DARK) },
-              modifier = Modifier.weight(1f),
+            ThemeMode.entries.forEach { mode ->
+              CockpitPillButton(
+                text = mode.label,
+                selected = settings.themeMode == mode,
+                onClick = { onSetThemeMode(mode) },
+                modifier = Modifier.weight(1f),
+              )
+            }
+          }
+
+          if (settings.themeMode == ThemeMode.AUTO) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = "Auto Day/Night Trigger",
+              style = MaterialTheme.typography.bodyMedium,
+              color = colors.textSecondary,
             )
-            CockpitPillButton(
-              text = "Daylight Mode",
-              selected = settings.themeMode == ThemeMode.LIGHT,
-              onClick = { onSetThemeMode(ThemeMode.LIGHT) },
-              modifier = Modifier.weight(1f),
+            Column(
+              modifier = Modifier.fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              AutoThemeTrigger.entries.forEach { trigger ->
+                val isSelected = settings.autoThemeTrigger == trigger
+                val showNoSensorBadge = trigger == AutoThemeTrigger.LIGHT_SENSOR && !uiState.ambientLight.hasSensor
+                val optionShape = RoundedCornerShape(14.dp)
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(optionShape)
+                    .background(
+                      if (isSelected) colors.primary.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
+                      else colors.cardSurfaceBottom.copy(alpha = 0.85f),
+                    )
+                    .border(
+                      width = if (isSelected) 1.5.dp else 1.dp,
+                      color = if (isSelected) colors.primary else colors.border.copy(alpha = 0.55f),
+                      shape = optionShape,
+                    )
+                    .clickable { onSetAutoThemeTrigger(trigger) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                  Column(
+                    modifier = Modifier
+                      .weight(1f)
+                      .padding(end = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                  ) {
+                    Row(
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                      Text(
+                        text = trigger.label,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                          fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = if (isSelected) colors.primary else colors.textPrimary,
+                      )
+                      if (showNoSensorBadge) {
+                        StatusChip(text = "NO SENSOR", color = colors.warning)
+                      }
+                    }
+                    Text(
+                      text = trigger.description,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = colors.textMuted,
+                    )
+                  }
+                  if (isSelected) {
+                    StatusChip(text = "ACTIVE", color = colors.primary)
+                  }
+                }
+              }
+            }
+            Text(
+              text = autoThemeStatus,
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.textMuted,
             )
+          }
+
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "Compass Widget Style",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            CompassStyle.entries.forEach { style ->
+              CockpitPillButton(
+                text = style.label,
+                selected = settings.compassStyle == style,
+                onClick = { onSetCompassStyle(style) },
+                modifier = Modifier.weight(1f),
+              )
+            }
           }
 
           SettingsToggleRow(
@@ -194,6 +291,19 @@ fun SettingsOverlay(
             subtitle = "Use 24h military time in the status bar",
             checked = settings.use24HourClock,
             onCheckedChange = onSetUse24HourClock,
+          )
+          val gpsBootOffsetMs = uiState.telemetry.gpsTimeBootOffsetMs
+          SettingsToggleRow(
+            title = "Use GPS Date & Time",
+            subtitle = GpsClockSync.formatSyncStatus(
+              useGpsTime = settings.useGpsTime,
+              gpsBootOffsetMs = gpsBootOffsetMs,
+              elapsedRealtimeMs = SystemClock.elapsedRealtime(),
+              systemTimeMs = System.currentTimeMillis(),
+            ),
+            badge = if (settings.useGpsTime && gpsBootOffsetMs != null) "SYNCED" else null,
+            checked = settings.useGpsTime,
+            onCheckedChange = onSetUseGpsTime,
           )
           SettingsToggleRow(
             title = "Keep Screen On",
@@ -404,7 +514,7 @@ fun SettingsOverlay(
           val buttons = settings.customDockButtons
           if (buttons.isEmpty()) {
             Text(
-              text = "No custom app buttons added yet. Tap below or press + Add in the left dock.",
+              text = "No custom app buttons added yet. Tap + Add Custom App Button below.",
               style = MaterialTheme.typography.bodySmall,
               color = colors.textMuted,
             )

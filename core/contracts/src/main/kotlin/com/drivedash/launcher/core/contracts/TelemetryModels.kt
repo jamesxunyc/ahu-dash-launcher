@@ -47,6 +47,11 @@ data class TripTelemetry(
     }
 }
 
+enum class CompassStyle(val label: String) {
+  ROUND("Round Compass"),
+  TAPE("Horizontal Tape"),
+}
+
 data class CompassTelemetry(
   val bearingDegrees: Float = 0f,
   val altitudeMeters: Double? = null,
@@ -71,6 +76,14 @@ object CompassUtils {
   fun formatDegrees(degrees: Float): String {
     val rounded = normalizeDegrees(degrees).roundToInt() % 360
     return "${rounded}°"
+  }
+
+  fun shortestAngleDelta(fromDegrees: Float, toDegrees: Float): Float {
+    return ((toDegrees - fromDegrees + 540f) % 360f + 360f) % 360f - 180f
+  }
+
+  fun accumulateShortestAngle(currentContinuousDegrees: Float, targetDegrees: Float): Float {
+    return currentContinuousDegrees + shortestAngleDelta(currentContinuousDegrees, targetDegrees)
   }
 }
 
@@ -112,11 +125,15 @@ enum class Obd2ConnectionState {
 data class Obd2Telemetry(
   val connectionState: Obd2ConnectionState = Obd2ConnectionState.READY_STUB,
   val rpm: Int? = null,
+  val vehicleSpeedMps: Float? = null,
   val coolantTempCelsius: Double? = null,
   val batteryVoltage: Float? = null,
   val throttlePercent: Float? = null,
   val fuelLevelPercent: Float? = null,
   val engineLoadPercent: Float? = null,
+  val dtcs: List<String> = emptyList(),
+  val connectedDeviceName: String? = null,
+  val statusMessage: String? = null,
 )
 
 enum class GpsFixState {
@@ -150,5 +167,6 @@ data class TelemetrySnapshot(
   val gpsStatus: GpsStatusTelemetry = GpsStatusTelemetry(),
   val latitude: Double? = null,
   val longitude: Double? = null,
+  val gpsTimeBootOffsetMs: Long? = null,
   val demoModeEnabled: Boolean = false,
 )

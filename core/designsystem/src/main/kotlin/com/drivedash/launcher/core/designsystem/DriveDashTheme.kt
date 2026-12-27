@@ -2,6 +2,7 @@ package com.drivedash.launcher.core.designsystem
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -137,12 +138,15 @@ private val DriveDashTypography = Typography(
 @Composable
 fun DriveDashTheme(
   themeMode: ThemeMode,
+  resolvedIsDark: Boolean? = null,
   content: @Composable () -> Unit,
 ) {
-  val target = when (themeMode) {
-    ThemeMode.DARK -> DarkCockpitColors
-    ThemeMode.LIGHT -> LightCockpitColors
+  val useDark = resolvedIsDark ?: when (themeMode) {
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> false
+    ThemeMode.AUTO -> isSystemInDarkTheme()
   }
+  val target = if (useDark) DarkCockpitColors else LightCockpitColors
   val animSpec = tween<Color>(durationMillis = 260)
 
   val canvas by animateColorAsState(target.canvas, animSpec, label = "canvas")

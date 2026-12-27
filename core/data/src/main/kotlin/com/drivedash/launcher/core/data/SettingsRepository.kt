@@ -2,6 +2,8 @@ package com.drivedash.launcher.core.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.drivedash.launcher.core.contracts.AutoThemeTrigger
+import com.drivedash.launcher.core.contracts.CompassStyle
 import com.drivedash.launcher.core.contracts.CustomDockButton
 import com.drivedash.launcher.core.contracts.DockButtonIcon
 import com.drivedash.launcher.core.contracts.DockButtonSize
@@ -90,9 +92,32 @@ class SettingsRepository(context: Context) {
     _settings.value = _settings.value.copy(themeMode = themeMode)
   }
 
+  fun setAutoThemeTrigger(trigger: AutoThemeTrigger) {
+    prefs.edit().putString(KEY_AUTO_THEME_TRIGGER, trigger.name).apply()
+    _settings.value = _settings.value.copy(autoThemeTrigger = trigger)
+  }
+
   fun toggleThemeMode() {
-    val next = if (_settings.value.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+    val next = when (_settings.value.themeMode) {
+      ThemeMode.AUTO -> ThemeMode.LIGHT
+      ThemeMode.LIGHT -> ThemeMode.DARK
+      ThemeMode.DARK -> ThemeMode.AUTO
+    }
     setThemeMode(next)
+  }
+
+  fun saveLastCoordinates(latitude: Double, longitude: Double) {
+    prefs.edit()
+      .putLong(KEY_LAST_LAT_BITS, java.lang.Double.doubleToRawLongBits(latitude))
+      .putLong(KEY_LAST_LON_BITS, java.lang.Double.doubleToRawLongBits(longitude))
+      .apply()
+  }
+
+  fun loadLastCoordinates(): Pair<Double, Double>? {
+    if (!prefs.contains(KEY_LAST_LAT_BITS) || !prefs.contains(KEY_LAST_LON_BITS)) return null
+    val lat = readDouble(KEY_LAST_LAT_BITS)
+    val lon = readDouble(KEY_LAST_LON_BITS)
+    return if (lat.isFinite() && lon.isFinite()) lat to lon else null
   }
 
   fun setKeepScreenOn(enabled: Boolean) {
@@ -184,6 +209,16 @@ class SettingsRepository(context: Context) {
     _settings.value = _settings.value.copy(use24HourClock = enabled)
   }
 
+  fun setUseGpsTime(enabled: Boolean) {
+    prefs.edit().putBoolean(KEY_USE_GPS_TIME, enabled).apply()
+    _settings.value = _settings.value.copy(useGpsTime = enabled)
+  }
+
+  fun setCompassStyle(style: CompassStyle) {
+    prefs.edit().putString(KEY_COMPASS_STYLE, style.name).apply()
+    _settings.value = _settings.value.copy(compassStyle = style)
+  }
+
   fun togglePinnedApp(packageName: String, defaultLabel: String = packageName.substringAfterLast('.')) {
     val current = _settings.value.customDockButtons
     if (current.any { it.packageName == packageName }) {
@@ -268,6 +303,24 @@ class SettingsRepository(context: Context) {
     prefs.edit().putStringSet(KEY_ENABLED_EXTENSIONS, updated).apply()
     _settings.value = _settings.value.copy(enabledExtensionIds = updated)
   }
+
+  fun saveLastObd2Address(address: String?) {
+    if (address.isNullOrBlank()) {
+      prefs.edit().remove(KEY_OBD2_LAST_ADDRESS).apply()
+    } else {
+      prefs.edit().putString(KEY_OBD2_LAST_ADDRESS, address).apply()
+    }
+  }
+
+  fun loadLastObd2Address(): String? =
+    prefs.getString(KEY_OBD2_LAST_ADDRESS, null)?.takeIf { it.isNotBlank() }
+
+  fun setObd2AutoConnect(enabled: Boolean) {
+    prefs.edit().putBoolean(KEY_OBD2_AUTO_CONNECT, enabled).apply()
+  }
+
+  fun loadObd2AutoConnect(): Boolean =
+    prefs.getBoolean(KEY_OBD2_AUTO_CONNECT, true)
 
   fun saveTripTelemetry(trip: TripTelemetry) {
     prefs.edit()
@@ -354,7 +407,8 @@ class SettingsRepository(context: Context) {
 
   private fun loadSettings(): LauncherSettings {
     val unitName = prefs.getString(KEY_UNIT_SYSTEM, UnitSystem.IMPERIAL.name)
-    val themeName = prefs.getString(KEY_THEME_MODE, ThemeMode.DARK.name)
+    val themeName = prefs.getString(KEY_THEME_MODE, ThemeMode.AUTO.name)
+    val autoThemeTriggerName = prefs.getString(KEY_AUTO_THEME_TRIGGER, AutoThemeTrigger.SUNRISE_SUNSET.name)
     val heroWidthName = prefs.getString(KEY_HERO_WIDTH, HeroWidthPreset.BALANCED.name)
     val pinnedRaw = prefs.getString(KEY_PINNED_APPS, "").orEmpty()
     val pinned = if (pinnedRaw.isBlank()) emptyList() else pinnedRaw.split(",").filter { it.isNotBlank() }
@@ -396,18 +450,25 @@ class SettingsRepository(context: Context) {
       emptyList()
     }
 
+    val compassStyleName = prefs.getString(KEY_COMPASS_STYLE, CompassStyle.ROUND.name)
     val dockButtonSizeName = prefs.getString(KEY_DOCK_BUTTON_SIZE, DockButtonSize.MEDIUM.name)
     val dockLabelSizeName = prefs.getString(KEY_DOCK_LABEL_SIZE, DockLabelSize.MEDIUM.name)
 
     return LauncherSettings(
       unitSystem = runCatching { UnitSystem.valueOf(unitName ?: UnitSystem.IMPERIAL.name) }
         .getOrDefault(UnitSystem.IMPERIAL),
-      themeMode = runCatching { ThemeMode.valueOf(themeName ?: ThemeMode.DARK.name) }
-        .getOrDefault(ThemeMode.DARK),
+      themeMode = runCatching { ThemeMode.valueOf(themeName ?: ThemeMode.AUTO.name) }
+        .getOrDefault(ThemeMode.AUTO),
+      autoThemeTrigger = runCatching {
+        AutoThemeTrigger.valueOf(autoThemeTriggerName ?: AutoThemeTrigger.SUNRISE_SUNSET.name)
+      }.getOrDefault(AutoThemeTrigger.SUNRISE_SUNSET),
       keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, true),
       demoModeEnabled = prefs.getBoolean(KEY_DEMO_MODE, false),
       showDemoButton = prefs.getBoolean(KEY_SHOW_DEMO_BUTTON, true),
       use24HourClock = prefs.getBoolean(KEY_24H_CLOCK, false),
+      useGpsTime = prefs.getBoolean(KEY_USE_GPS_TIME, false),
+      compassStyle = runCatching { CompassStyle.valueOf(compassStyleName ?: CompassStyle.ROUND.name) }
+        .getOrDefault(CompassStyle.ROUND),
       autoFillEmptySpaces = prefs.getBoolean(KEY_AUTO_FILL_SPACES, true),
       heroWidthPreset = runCatching { HeroWidthPreset.valueOf(heroWidthName ?: HeroWidthPreset.BALANCED.name) }
         .getOrDefault(HeroWidthPreset.BALANCED),
@@ -431,6 +492,9 @@ class SettingsRepository(context: Context) {
     private const val KEY_KNOWN_PLUGINS = "known_plugins"
     private const val KEY_UNIT_SYSTEM = "unit_system"
     private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_AUTO_THEME_TRIGGER = "auto_theme_trigger"
+    private const val KEY_LAST_LAT_BITS = "last_lat_bits"
+    private const val KEY_LAST_LON_BITS = "last_lon_bits"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_DEMO_MODE = "demo_mode"
     private const val KEY_SHOW_DEMO_BUTTON = "show_demo_button"
@@ -439,11 +503,15 @@ class SettingsRepository(context: Context) {
     private const val KEY_WIDGET_SIZES = "widget_sizes"
     private const val KEY_MODULE_ORDER = "module_order"
     private const val KEY_24H_CLOCK = "clock_24h"
+    private const val KEY_USE_GPS_TIME = "use_gps_time"
+    private const val KEY_COMPASS_STYLE = "compass_style"
     private const val KEY_CUSTOM_DOCK_BUTTONS = "custom_dock_buttons"
     private const val KEY_DOCK_BUTTON_SIZE = "dock_button_size"
     private const val KEY_SHOW_DOCK_LABELS = "show_dock_labels"
     private const val KEY_DOCK_LABEL_SIZE = "dock_label_size"
     private const val KEY_PINNED_APPS = "pinned_apps"
+    private const val KEY_OBD2_LAST_ADDRESS = "obd2_last_address"
+    private const val KEY_OBD2_AUTO_CONNECT = "obd2_auto_connect"
     private const val KEY_ENABLED_MODULES = "enabled_modules"
     private const val KEY_ENABLED_EXTENSIONS = "enabled_extensions"
 

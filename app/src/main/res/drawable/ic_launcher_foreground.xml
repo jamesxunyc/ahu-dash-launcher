@@ -1,30 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+
+    <!-- Dark circular dial face (strictly within safe zone r <= 30) -->
+    <path android:pathData="M54,24.5 A29.5,29.5 0 1,1 53.99,24.5 Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
+                android:centerX="54"
+                android:centerY="46"
+                android:gradientRadius="34"
+                android:type="radial">
                 <item
-                    android:color="#44000000"
+                    android:color="#FF162336"
                     android:offset="0.0" />
                 <item
-                    android:color="#00000000"
+                    android:color="#FF0E1725"
+                    android:offset="0.72" />
+                <item
+                    android:color="#FF0A111C"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Fine metallic bezel stroke -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,24.5 A29.5,29.5 0 1,1 53.99,24.5 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#4094A3B8" />
+
+    <!-- 240° recessed gauge track arc (r = 24.5, 150° -> 390°) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32.78,66.25 A24.5,24.5 0 1,1 75.22,66.25"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FF243449"
+        android:strokeLineCap="round" />
+
+    <!-- 185° glowing multi-stop gradient speed sweep arc (150° -> 335°) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32.78,66.25 A24.5,24.5 0 1,1 76.20,43.65"
+        android:strokeWidth="4.8"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="80"
+                android:endY="38"
+                android:startX="28"
+                android:startY="66"
+                android:type="linear">
+                <item
+                    android:color="#FF38BDF8"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF818CF8"
+                    android:offset="0.50" />
+                <item
+                    android:color="#FFF59E0B"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 9 subtle major tick marks around inner arc (150° to 390° every 30°) -->
+    <!-- 150° -->
+    <path
+        android:pathData="M38.85,62.75 L36.68,64.00"
+        android:strokeWidth="1.35"
+        android:strokeColor="#70CBD5E1"
+        android:strokeLineCap="round" />
+    <!-- 180° -->
+    <path
+        android:pathData="M36.50,54.00 L34.00,54.00"
+        android:strokeWidth="1.35"
+        android:strokeColor="#70CBD5E1"
+        android:strokeLineCap="round" />
+    <!-- 210° -->
+    <path
+        android:pathData="M38.85,45.25 L36.68,44.00"
+        android:strokeWidth="1.35"
+        android:strokeColor="#70CBD5E1"
+        android:strokeLineCap="round" />
+    <!-- 240° -->
+    <path
+        android:pathData="M45.25,38.85 L44.00,36.68"
+        android:strokeWidth="1.35"
+        android:strokeColor="#70CBD5E1"
+        android:strokeLineCap="round" />
+    <!-- 270° (top) -->
+    <path
+        android:pathData="M54.00,36.50 L54.00,34.00"
+        android:strokeWidth="1.55"
+        android:strokeColor="#B0F8FAFC"
+        android:strokeLineCap="round" />
+    <!-- 300° -->
+    <path
+        android:pathData="M62.75,38.85 L64.00,36.68"
+        android:strokeWidth="1.35"
+        android:strokeColor="#B0F8FAFC"
+        android:strokeLineCap="round" />
+    <!-- 330° -->
+    <path
+        android:pathData="M69.15,45.25 L71.32,44.00"
+        android:strokeWidth="1.55"
+        android:strokeColor="#B0F8FAFC"
+        android:strokeLineCap="round" />
+    <!-- 360° -->
+    <path
+        android:pathData="M71.50,54.00 L74.00,54.00"
+        android:strokeWidth="1.35"
+        android:strokeColor="#B0F8FAFC"
+        android:strokeLineCap="round" />
+    <!-- 390° -->
+    <path
+        android:pathData="M69.15,62.75 L71.32,64.00"
+        android:strokeWidth="1.35"
+        android:strokeColor="#70CBD5E1"
+        android:strokeLineCap="round" />
+
+    <!-- Soft radial amber glow halo at 335° (76.20, 43.65) -->
+    <path android:pathData="M76.20,37.65 A6.0,6.0 0 1,1 76.19,37.65 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="76.20"
+                android:centerY="43.65"
+                android:gradientRadius="6.0"
+                android:type="radial">
+                <item
+                    android:color="#99F59E0B"
+                    android:offset="0.0" />
+                <item
+                    android:color="#40F59E0B"
+                    android:offset="0.45" />
+                <item
+                    android:color="#00F59E0B"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:fillColor="#FFFFFBEB"
+        android:pathData="M76.20,41.65 A2.0,2.0 0 1,1 76.19,41.65 Z" />
+
+    <!-- Subtle needle drop shadow -->
+    <path
+        android:fillColor="#48000000"
+        android:pathData="M72.6,46.7 L54.9,56.8 L53.2,53.3 Z" />
+
+    <!-- Modern tapered speedometer needle pointing cleanly from hub toward 335° -->
+    <path android:pathData="M72.6,45.3 L54.85,55.8 L53.15,52.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="53.5"
+                android:endY="54.2"
+                android:startX="72.6"
+                android:startY="45.3"
+                android:type="linear">
+                <item
+                    android:color="#FFFFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFBAE6FD"
+                    android:offset="0.65" />
+                <item
+                    android:color="#FF38BDF8"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Sleek center hub cap -->
+    <path
+        android:fillColor="#FF0D1522"
+        android:pathData="M54,49.2 A4.8,4.8 0 1,1 53.99,49.2 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,49.8 A4.2,4.2 0 1,1 53.99,49.8 Z"
+        android:strokeWidth="1.15"
+        android:strokeColor="#FF38BDF8" />
+    <path
+        android:fillColor="#FFF8FAFC"
+        android:pathData="M54,52.3 A1.7,1.7 0 1,1 53.99,52.3 Z" />
+
+    <!-- Three compact glowing telemetry dash pills in open lower mouth (y = 69.2..72.4) -->
+    <!-- Cyan pill (39.2..49.2) -->
+    <path
+        android:fillColor="#FF38BDF8"
+        android:pathData="M40.8,69.2 H47.6 A1.6,1.6 0 0,1 47.6,72.4 H40.8 A1.6,1.6 0 0,1 40.8,69.2 Z" />
+    <!-- Emerald pill (51.4..56.6) -->
+    <path
+        android:fillColor="#FF10B981"
+        android:pathData="M53.0,69.2 H55.0 A1.6,1.6 0 0,1 55.0,72.4 H53.0 A1.6,1.6 0 0,1 53.0,69.2 Z" />
+    <!-- Amber pill (58.8..68.8) -->
+    <path
+        android:fillColor="#FFF59E0B"
+        android:pathData="M60.4,69.2 H67.2 A1.6,1.6 0 0,1 67.2,72.4 H60.4 A1.6,1.6 0 0,1 60.4,69.2 Z" />
 </vector>

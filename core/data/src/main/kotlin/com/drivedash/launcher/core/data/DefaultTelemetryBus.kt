@@ -11,6 +11,7 @@ import com.drivedash.launcher.core.contracts.TelemetryBus
 import com.drivedash.launcher.core.contracts.TelemetryOrigin
 import com.drivedash.launcher.core.contracts.TelemetrySnapshot
 import com.drivedash.launcher.core.contracts.TripSlot
+import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -46,6 +47,7 @@ class DefaultTelemetryBus(
 
   private var sessionMaxSpeedMps: Float = 0f
   private var lastTripPersistMs: Long = 0L
+  private var lastSavedCoords: Pair<Double, Double>? = settingsRepository.loadLastCoordinates()
   private var weatherJob: Job? = null
   private var started = false
   private var demoModeActive = settingsRepository.settings.value.demoModeEnabled
@@ -158,10 +160,11 @@ class DefaultTelemetryBus(
   }
 
   /**
-   * Extension hook for a future Bluetooth ELM327 OBD2 implementation to publish
-   * live vehicle telemetry into the shared bus.
+   * Publishes live vehicle telemetry from a Bluetooth ELM327 OBD2 adapter into the shared bus.
+   * Ignored while the built-in Driving Simulator (Demo Mode) is actively running.
    */
   fun publishExternalObd2(obd2: Obd2Telemetry) {
+    if (demoModeActive) return
     _snapshot.update { it.copy(obd2 = obd2) }
   }
 
@@ -185,6 +188,14 @@ class DefaultTelemetryBus(
     )
     maybePersistTrip(sample.timestampMs)
     sessionMaxSpeedMps = max(sessionMaxSpeedMps, sample.speedMps)
+    val prevCoords = lastSavedCoords
+    if (prevCoords == null ||
+      abs(sample.latitude - prevCoords.first) > 0.05 ||
+      abs(sample.longitude - prevCoords.second) > 0.05
+    ) {
+      settingsRepository.saveLastCoordinates(sample.latitude, sample.longitude)
+      lastSavedCoords = sample.latitude to sample.longitude
+    }
     weatherRepository.onLocationAvailable(sample.latitude, sample.longitude, sample.timestampMs)
 
     _snapshot.update { current ->
@@ -211,6 +222,7 @@ class DefaultTelemetryBus(
         compass = compass,
         latitude = sample.latitude,
         longitude = sample.longitude,
+        gpsTimeBootOffsetMs = sample.gpsTimeBootOffsetMs ?: current.gpsTimeBootOffsetMs,
       )
     }
   }

@@ -1,5 +1,6 @@
 package com.drivedash.launcher.feature.gps
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -78,11 +79,21 @@ private fun GpsStatusCard(
   val colors = DriveDashTheme.colors
   val gps = context.telemetry.gpsStatus
   val unit = context.unitSystem
-  var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+  val bootOffset = context.telemetry.gpsTimeBootOffsetMs
+  val isDemo = context.telemetry.demoModeEnabled
+  var nowMillis by remember {
+    mutableLongStateOf(
+      if (bootOffset != null && !isDemo) SystemClock.elapsedRealtime() + bootOffset else System.currentTimeMillis(),
+    )
+  }
 
-  LaunchedEffect(Unit) {
+  LaunchedEffect(bootOffset, isDemo) {
     while (true) {
-      nowMillis = System.currentTimeMillis()
+      nowMillis = if (bootOffset != null && !isDemo) {
+        SystemClock.elapsedRealtime() + bootOffset
+      } else {
+        System.currentTimeMillis()
+      }
       delay(1_000L)
     }
   }
