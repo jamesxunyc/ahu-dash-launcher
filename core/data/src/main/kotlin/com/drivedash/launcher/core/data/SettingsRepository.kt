@@ -328,6 +328,28 @@ class SettingsRepository(context: Context) {
   fun loadObd2AutoConnect(): Boolean =
     prefs.getBoolean(KEY_OBD2_AUTO_CONNECT, true)
 
+  fun saveFatigueThresholdMinutes(minutes: Int) {
+    val safeMinutes = minutes.coerceAtLeast(0)
+    prefs.edit().putInt(KEY_FATIGUE_THRESHOLD_MIN, safeMinutes).apply()
+    _settings.value = _settings.value.copy(fatigueThresholdMinutes = safeMinutes)
+  }
+
+  fun loadFatigueThresholdMinutes(): Int =
+    prefs.getInt(KEY_FATIGUE_THRESHOLD_MIN, 120)
+
+  fun saveInclinometerZero(pitchDeg: Float, rollDeg: Float) {
+    prefs.edit()
+      .putFloat(KEY_INCLINOMETER_ZERO_PITCH, pitchDeg)
+      .putFloat(KEY_INCLINOMETER_ZERO_ROLL, rollDeg)
+      .apply()
+  }
+
+  fun loadInclinometerZeroPitch(): Float =
+    prefs.getFloat(KEY_INCLINOMETER_ZERO_PITCH, 0f)
+
+  fun loadInclinometerZeroRoll(): Float =
+    prefs.getFloat(KEY_INCLINOMETER_ZERO_ROLL, 0f)
+
   fun saveTripTelemetry(trip: TripTelemetry) {
     prefs.edit()
       .putString(KEY_TRIP_SLOT, trip.activeSlot.name)
@@ -476,6 +498,7 @@ class SettingsRepository(context: Context) {
       showDemoButton = prefs.getBoolean(KEY_SHOW_DEMO_BUTTON, true),
       use24HourClock = prefs.getBoolean(KEY_24H_CLOCK, false),
       useGpsTime = prefs.getBoolean(KEY_USE_GPS_TIME, false),
+      fatigueThresholdMinutes = prefs.getInt(KEY_FATIGUE_THRESHOLD_MIN, 120),
       compassStyle = runCatching { CompassStyle.valueOf(compassStyleName ?: CompassStyle.ROUND.name) }
         .getOrDefault(CompassStyle.ROUND),
       autoFillEmptySpaces = prefs.getBoolean(KEY_AUTO_FILL_SPACES, true),
@@ -522,6 +545,9 @@ class SettingsRepository(context: Context) {
     private const val KEY_PINNED_APPS = "pinned_apps"
     private const val KEY_OBD2_LAST_ADDRESS = "obd2_last_address"
     private const val KEY_OBD2_AUTO_CONNECT = "obd2_auto_connect"
+    private const val KEY_FATIGUE_THRESHOLD_MIN = "fatigue_threshold_min"
+    private const val KEY_INCLINOMETER_ZERO_PITCH = "inclinometer_zero_pitch"
+    private const val KEY_INCLINOMETER_ZERO_ROLL = "inclinometer_zero_roll"
     private const val KEY_ENABLED_MODULES = "enabled_modules"
     private const val KEY_ENABLED_EXTENSIONS = "enabled_extensions"
 

@@ -1,6 +1,6 @@
 # Pending Features & Roadmap — AHU Dash Launcher
 
-**Current Version:** `v1.1` (`versionCode = 2`, `versionName = "1.1"`)
+**Current Version:** `v1.2` (`versionCode = 3`, `versionName = "1.2"`)
 
 > **Strict Non-Goal:** AHU Dash Launcher will **never** include maps, routing, or turn-by-turn navigation. All features focus on real-time driving telemetry, vehicle diagnostics, media, hands-free communication, and cockpit ergonomics.
 
@@ -70,6 +70,10 @@ Whenever a completed feature change is substantial (such as shipping one of the 
 ## Cockpit UX & Telemetry Enhancements
 
 - [x] Automatic Day / Night theme switching (offline GPS sunrise/sunset, Android system/headlights, or ambient light sensor with anti-flicker smoothing)
+- [x] Maintenance & Service Reminders widget linked to odometer (`:feature:maintenance`)
+- [x] Hands-Free Phone Quick-Dial dashboard card (`:feature:phone`)
+- [x] Inclinometer & G-Force Meter widget (`:feature:inclinometer`)
+- [x] Drive Time & Fatigue / Idle Tracker widget (`:feature:trip`)
 - [ ] Configurable overspeed warning threshold and visual pulse on the speedometer arc
 - [ ] Expanded hourly weather outlook when the Weather widget is resized to `Wide` or `Large`
 - [ ] Persistent trip history log with CSV export

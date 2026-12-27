@@ -10,6 +10,7 @@ data class LauncherSettings(
   val showDemoButton: Boolean = true,
   val use24HourClock: Boolean = false,
   val useGpsTime: Boolean = false,
+  val fatigueThresholdMinutes: Int = 120,
   val compassStyle: CompassStyle = CompassStyle.ROUND,
   val autoFillEmptySpaces: Boolean = true,
   val heroWidthPreset: HeroWidthPreset = HeroWidthPreset.BALANCED,

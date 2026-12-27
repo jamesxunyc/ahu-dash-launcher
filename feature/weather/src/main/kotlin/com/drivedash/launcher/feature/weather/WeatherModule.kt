@@ -56,7 +56,7 @@ class WeatherModule : DashboardModule {
   override val category: ModuleCategory = ModuleCategory.ENVIRONMENT
   override val preferredSlot: WidgetSlot = WidgetSlot.SECONDARY_GRID
   override val defaultOrder: Int = 20
-  override val enabledByDefault: Boolean = true
+  override val enabledByDefault: Boolean = false
 
   @Composable
   override fun Content(context: DashboardContext, modifier: Modifier) {

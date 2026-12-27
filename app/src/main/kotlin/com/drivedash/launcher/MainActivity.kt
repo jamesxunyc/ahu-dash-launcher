@@ -256,6 +256,7 @@ class MainActivity : ComponentActivity() {
           onSetKeepScreenOn = viewModel::setKeepScreenOn,
           onSetUse24HourClock = viewModel::setUse24HourClock,
           onSetUseGpsTime = viewModel::setUseGpsTime,
+          onSetFatigueThresholdMinutes = viewModel::setFatigueThresholdMinutes,
           onSetCompassStyle = viewModel::setCompassStyle,
           onSetDemoMode = viewModel::setDemoMode,
           onSetShowDemoButton = viewModel::setShowDemoButton,

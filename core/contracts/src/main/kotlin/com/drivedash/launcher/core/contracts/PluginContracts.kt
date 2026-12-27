@@ -26,6 +26,10 @@ data class DashboardActions(
   val onRequestBluetoothPermission: () -> Unit = {},
   val onRequestMediaAudioPermission: () -> Unit = {},
   val onRequestPhonePermissions: () -> Unit = {},
+  val onResetDriveSession: () -> Unit = {},
+  val onCycleFatigueThreshold: () -> Unit = {},
+  val onCalibrateInclinometer: () -> Unit = {},
+  val onResetPeakG: () -> Unit = {},
 )
 
 data class DashboardContext(

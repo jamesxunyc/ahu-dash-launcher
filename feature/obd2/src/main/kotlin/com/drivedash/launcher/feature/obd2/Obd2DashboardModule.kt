@@ -40,7 +40,7 @@ class Obd2DashboardModule(
   override val category: ModuleCategory = ModuleCategory.VEHICLE_OBD2
   override val preferredSlot: WidgetSlot = WidgetSlot.SECONDARY_GRID
   override val defaultOrder: Int = 40
-  override val enabledByDefault: Boolean = true
+  override val enabledByDefault: Boolean = false
   override val isStub: Boolean = false
 
   @Composable

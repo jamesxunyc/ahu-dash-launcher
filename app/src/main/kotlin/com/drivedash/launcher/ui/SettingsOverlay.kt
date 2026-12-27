@@ -70,6 +70,7 @@ fun SettingsOverlay(
   onSetKeepScreenOn: (Boolean) -> Unit,
   onSetUse24HourClock: (Boolean) -> Unit,
   onSetUseGpsTime: (Boolean) -> Unit,
+  onSetFatigueThresholdMinutes: (Int) -> Unit,
   onSetCompassStyle: (CompassStyle) -> Unit,
   onSetDemoMode: (Boolean) -> Unit,
   onSetShowDemoButton: (Boolean) -> Unit,
@@ -352,6 +353,33 @@ fun SettingsOverlay(
             checked = settings.showDemoButton,
             onCheckedChange = onSetShowDemoButton,
           )
+
+          Spacer(modifier = Modifier.height(2.dp))
+          Text(
+            text = "${strings.driveSessionTitle} — ${strings.driveSessionBreakAlert}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            val options = listOf(
+              60 to "1h",
+              90 to "1.5h",
+              120 to "2h",
+              180 to "3h",
+              0 to strings.off,
+            )
+            options.forEach { (minutes, label) ->
+              CockpitPillButton(
+                text = label,
+                selected = settings.fatigueThresholdMinutes == minutes,
+                onClick = { onSetFatigueThresholdMinutes(minutes) },
+                modifier = Modifier.weight(1f),
+              )
+            }
+          }
 
           Row(
             modifier = Modifier.fillMaxWidth(),

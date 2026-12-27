@@ -31,6 +31,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothConnected
+import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DashboardCustomize
@@ -40,6 +43,8 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -91,6 +96,8 @@ import com.drivedash.launcher.core.contracts.WidgetSizePreset
 import com.drivedash.launcher.core.contracts.WidgetSlot
 import com.drivedash.launcher.core.data.GpsClockSync
 import com.drivedash.launcher.core.data.InstalledApp
+import com.drivedash.launcher.core.data.SystemConnectivityState
+import com.drivedash.launcher.core.data.SystemLinkState
 import com.drivedash.launcher.core.designsystem.CockpitPillButton
 import com.drivedash.launcher.core.designsystem.DriveDashTheme
 import com.drivedash.launcher.core.designsystem.StatusChip
@@ -132,6 +139,7 @@ fun LauncherShellScreen(
   onSetKeepScreenOn: (Boolean) -> Unit,
   onSetUse24HourClock: (Boolean) -> Unit,
   onSetUseGpsTime: (Boolean) -> Unit,
+  onSetFatigueThresholdMinutes: (Int) -> Unit,
   onSetCompassStyle: (CompassStyle) -> Unit,
   onSetDemoMode: (Boolean) -> Unit,
   onSetShowDemoButton: (Boolean) -> Unit,
@@ -280,6 +288,7 @@ fun LauncherShellScreen(
               onSetKeepScreenOn = onSetKeepScreenOn,
               onSetUse24HourClock = onSetUse24HourClock,
               onSetUseGpsTime = onSetUseGpsTime,
+              onSetFatigueThresholdMinutes = onSetFatigueThresholdMinutes,
               onSetCompassStyle = onSetCompassStyle,
               onSetDemoMode = onSetDemoMode,
               onSetShowDemoButton = onSetShowDemoButton,
@@ -936,6 +945,7 @@ private fun TopStatusStrip(
         }
       }
       StatusChip(text = gpsLabel, color = gpsColor)
+      ConnectivityStatusPill(state = uiState.connectivity)
       Box(
         modifier = Modifier
           .clip(RoundedCornerShape(10.dp))
@@ -955,6 +965,51 @@ private fun TopStatusStrip(
         )
       }
     }
+  }
+}
+
+@Composable
+private fun ConnectivityStatusPill(
+  state: SystemConnectivityState,
+  modifier: Modifier = Modifier,
+) {
+  val colors = DriveDashTheme.colors
+  val (wifiIcon, wifiTint) = when (state.wifiState) {
+    SystemLinkState.CONNECTED -> Icons.Rounded.Wifi to colors.success
+    SystemLinkState.ON -> Icons.Rounded.Wifi to colors.primary
+    SystemLinkState.OFF -> Icons.Rounded.WifiOff to colors.textMuted.copy(alpha = 0.65f)
+  }
+  val (btIcon, btTint) = when (state.bluetoothState) {
+    SystemLinkState.CONNECTED -> Icons.Rounded.BluetoothConnected to colors.success
+    SystemLinkState.ON -> Icons.Rounded.Bluetooth to colors.primary
+    SystemLinkState.OFF -> Icons.Rounded.BluetoothDisabled to colors.textMuted.copy(alpha = 0.65f)
+  }
+
+  Row(
+    modifier = modifier
+      .clip(RoundedCornerShape(10.dp))
+      .background(colors.elevatedSurface)
+      .border(
+        1.dp,
+        if (colors.isDark) colors.borderHighlight.copy(alpha = 0.5f) else colors.border,
+        RoundedCornerShape(10.dp),
+      )
+      .padding(horizontal = 9.dp, vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(7.dp),
+  ) {
+    Icon(
+      imageVector = wifiIcon,
+      contentDescription = "Wi-Fi ${state.wifiState.name}",
+      tint = wifiTint,
+      modifier = Modifier.size(17.dp),
+    )
+    Icon(
+      imageVector = btIcon,
+      contentDescription = "Bluetooth ${state.bluetoothState.name}",
+      tint = btTint,
+      modifier = Modifier.size(17.dp),
+    )
   }
 }
 

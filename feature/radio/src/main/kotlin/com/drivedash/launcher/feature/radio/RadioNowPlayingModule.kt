@@ -44,7 +44,7 @@ class RadioNowPlayingModule(
   override val category: ModuleCategory = ModuleCategory.MEDIA
   override val preferredSlot: WidgetSlot = WidgetSlot.SECONDARY_GRID
   override val defaultOrder: Int = 36
-  override val enabledByDefault: Boolean = true
+  override val enabledByDefault: Boolean = false
   override val isStub: Boolean = false
 
   @Composable

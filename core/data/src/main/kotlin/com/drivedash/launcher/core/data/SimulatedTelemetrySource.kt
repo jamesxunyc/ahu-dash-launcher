@@ -4,14 +4,18 @@ import com.drivedash.launcher.core.contracts.CompassTelemetry
 import com.drivedash.launcher.core.contracts.CompassUtils
 import com.drivedash.launcher.core.contracts.GpsFixState
 import com.drivedash.launcher.core.contracts.GpsStatusTelemetry
+import com.drivedash.launcher.core.contracts.MotionDynamicsTelemetry
 import com.drivedash.launcher.core.contracts.Obd2ConnectionState
 import com.drivedash.launcher.core.contracts.Obd2Telemetry
 import com.drivedash.launcher.core.contracts.TelemetrySource
 import com.drivedash.launcher.core.contracts.WeatherCondition
 import com.drivedash.launcher.core.contracts.WeatherTelemetry
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -26,6 +30,7 @@ data class SimulatedTick(
   val deltaDistanceMeters: Double,
   val deltaTimeMs: Long,
   val compass: CompassTelemetry,
+  val motion: MotionDynamicsTelemetry,
   val obd2: Obd2Telemetry,
   val gpsStatus: GpsStatusTelemetry,
   val sampleWeather: WeatherTelemetry,
@@ -49,6 +54,8 @@ class SimulatedTelemetrySource(
   private var job: Job? = null
   private var elapsedSec = 0.0
   private var headingDeg = 315f
+  private var prevSpeedMps = 0f
+  private var simPeakG = 0f
 
   override fun start() {
     if (_isRunning.value) return
@@ -88,6 +95,15 @@ class SimulatedTelemetrySource(
         val simLat = 37.7749 + 0.004 * sin(elapsedSec * 0.03)
         val simLon = -122.4194 + 0.004 * sin(elapsedSec * 0.02 + 0.8)
 
+        val simLateralG = (0.38 * sin(elapsedSec * 0.42) + 0.14 * sin(elapsedSec * 0.17)).toFloat().coerceIn(-1f, 1f)
+        val accelMps2 = if (dtSec > 0.01) ((speedMps - prevSpeedMps) / dtSec).toFloat() else 0f
+        prevSpeedMps = speedMps
+        val simLongG = (accelMps2 / 9.80665f * 2.2f).coerceIn(-0.9f, 0.9f)
+        val combinedG = sqrt(simLateralG * simLateralG + simLongG * simLongG)
+        simPeakG = max(simPeakG, combinedG)
+        val simPitchDeg = (4.5 * sin(elapsedSec * 0.11)).toFloat()
+        val simRollDeg = (3.8 * sin(elapsedSec * 0.23)).toFloat()
+
         onTick(
           SimulatedTick(
             speedMps = speedMps,
@@ -98,6 +114,15 @@ class SimulatedTelemetrySource(
               altitudeMeters = altitudeMeters,
               hasHeading = true,
               sourceLabel = "SIM",
+            ),
+            motion = MotionDynamicsTelemetry(
+              pitchDegrees = simPitchDeg,
+              rollDegrees = simRollDeg,
+              lateralG = simLateralG,
+              longitudinalG = simLongG,
+              peakG = simPeakG,
+              hasSensor = true,
+              isSimulated = true,
             ),
             obd2 = Obd2Telemetry(
               connectionState = Obd2ConnectionState.SIMULATED,

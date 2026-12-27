@@ -9,6 +9,7 @@ import com.drivedash.launcher.core.contracts.DockButtonIcon
 import com.drivedash.launcher.core.contracts.DockButtonSize
 import com.drivedash.launcher.core.contracts.DockLabelSize
 import com.drivedash.launcher.core.contracts.HeroWidthPreset
+import com.drivedash.launcher.core.contracts.MaintenanceKind
 import com.drivedash.launcher.core.contracts.ThemeMode
 import com.drivedash.launcher.core.contracts.WeatherCondition
 import com.drivedash.launcher.core.contracts.WidgetSizePreset
@@ -336,6 +337,64 @@ interface AppStrings {
   val extRadioSub: String
   val extPhoneSub: String
   val extObd2Sub: String
+
+  // v1.2 Widgets: Phone Quick-Dial, Drive Session / Fatigue, Inclinometer & G-Force, Maintenance
+  val phoneQuickDialTitle: String
+  val phoneDialer: String
+  val phoneQuickDialEmpty: String
+  val phoneAddFavorites: String
+  val driveSessionTitle: String
+  val driveSessionDriving: String
+  val driveSessionIdle: String
+  val driveSessionTakeBreak: String
+  val driveSessionRestRecommended: String
+  val driveSessionTime: String
+  val driveSessionMoving: String
+  val driveSessionActivePct: String
+  val driveSessionBreakAlert: String
+  val motionTitle: String
+  val motionGForce: String
+  val motionTilt: String
+  val motionPitch: String
+  val motionRoll: String
+  val motionLateral: String
+  val motionLongitudinal: String
+  val motionPeakG: String
+  val motionZero: String
+  val motionResetPeak: String
+  val motionNoSensor: String
+  val maintTitle: String
+  val maintPanelTitle: String
+  val maintOk: String
+  val maintDueSoon: String
+  val maintOverdue: String
+  val maintLogService: String
+  val maintOilChange: String
+  val maintTireRotation: String
+  val maintAirFilter: String
+  val maintBrakeCheck: String
+  val maintCustomService: String
+  val maintLeftSuffix: String
+  val maintOverdueSuffix: String
+  val maintInterval: String
+  val maintAddReminder: String
+  val maintServiceName: String
+  val maintEvery: String
+  val maintAllGood: String
+  val modPhoneQuickDialSub: String
+  val modDriveSessionSub: String
+  val modMotionSub: String
+  val modMaintSub: String
+  val extMaintSub: String
+
+  fun maintenanceKindLabel(kind: MaintenanceKind): String = when (kind) {
+    MaintenanceKind.OIL_CHANGE -> maintOilChange
+    MaintenanceKind.TIRE_ROTATION -> maintTireRotation
+    MaintenanceKind.AIR_FILTER -> maintAirFilter
+    MaintenanceKind.BRAKE_CHECK -> maintBrakeCheck
+    MaintenanceKind.CUSTOM -> maintCustomService
+  }
+
   fun languageOptionLabel(language: AppLanguage): String = when (language) {
     AppLanguage.SYSTEM -> systemDefaultLanguage
     else -> language.nativeName
@@ -419,6 +478,10 @@ interface AppStrings {
     "mp3_now_playing" -> mp3CardTitle
     "radio_now_playing" -> radioCardTitle
     "obd2_diagnostics" -> obd2CardTitle
+    "phone_quick_dial" -> phoneQuickDialTitle
+    "drive_session" -> driveSessionTitle
+    "inclinometer_gforce" -> motionTitle
+    "maintenance_reminders" -> maintTitle
     else -> fallback
   }
 
@@ -431,6 +494,10 @@ interface AppStrings {
     "mp3_now_playing" -> modMp3Sub
     "radio_now_playing" -> modRadioSub
     "obd2_diagnostics" -> modObd2Sub
+    "phone_quick_dial" -> modPhoneQuickDialSub
+    "drive_session" -> modDriveSessionSub
+    "inclinometer_gforce" -> modMotionSub
+    "maintenance_reminders" -> modMaintSub
     else -> fallback
   }
 
@@ -439,6 +506,7 @@ interface AppStrings {
     "ext_radio" -> radioCardTitle
     "ext_phone" -> phonePanelTitle
     "ext_obd2" -> obd2PanelTitle
+    "ext_maintenance" -> maintPanelTitle
     else -> fallback
   }
 
@@ -447,6 +515,7 @@ interface AppStrings {
     "ext_radio" -> dockRadio
     "ext_phone" -> dockPhone
     "ext_obd2" -> dockObd2
+    "ext_maintenance" -> maintTitle
     else -> fallback
   }
 
@@ -455,6 +524,7 @@ interface AppStrings {
     "ext_radio" -> extRadioSub
     "ext_phone" -> extPhoneSub
     "ext_obd2" -> extObd2Sub
+    "ext_maintenance" -> extMaintSub
     else -> fallback
   }
 }
@@ -514,7 +584,7 @@ object EnglishStrings : AppStrings {
   override val emptyModulesMessage = "No dashboard modules enabled — open Settings to turn modules back on."
 
   override val settingsTitle = "Cockpit Settings"
-  override val settingsSubtitle = "AHU Dash Launcher v1.1 • Real-time driving cockpit (no navigation)"
+  override val settingsSubtitle = "AHU Dash Launcher v1.2 • Real-time driving cockpit (no navigation)"
   override val settingsSectionUnitsDisplay = "Units & Display"
   override val settingsLanguage = "Language"
   override val systemDefaultLanguage = "System Default"
@@ -765,6 +835,54 @@ object EnglishStrings : AppStrings {
   override val extRadioSub = "FM / AM / DAB tuner presets + live internet radio streams"
   override val extPhoneSub = "Bluetooth HFP hands-free dialer, favorites & recent calls"
   override val extObd2Sub = "Bluetooth ELM327 adapter pairing, live PIDs & fault codes"
+
+  override val phoneQuickDialTitle = "Phone"
+  override val phoneDialer = "Dialer"
+  override val phoneQuickDialEmpty = "No quick-dial favorites yet"
+  override val phoneAddFavorites = "+ Add Favorites"
+  override val driveSessionTitle = "Drive Session"
+  override val driveSessionDriving = "DRIVING"
+  override val driveSessionIdle = "IDLE"
+  override val driveSessionTakeBreak = "TAKE BREAK"
+  override val driveSessionRestRecommended = "Rest break recommended"
+  override val driveSessionTime = "Session Time"
+  override val driveSessionMoving = "Moving"
+  override val driveSessionActivePct = "Active"
+  override val driveSessionBreakAlert = "Break"
+  override val motionTitle = "Inclinometer & G-Force"
+  override val motionGForce = "G-Force"
+  override val motionTilt = "Tilt"
+  override val motionPitch = "Pitch"
+  override val motionRoll = "Roll"
+  override val motionLateral = "Lat G"
+  override val motionLongitudinal = "Lon G"
+  override val motionPeakG = "Peak G"
+  override val motionZero = "Zero"
+  override val motionResetPeak = "Reset Peak"
+  override val motionNoSensor = "No accelerometer sensor detected"
+  override val maintTitle = "Maintenance"
+  override val maintPanelTitle = "Service & Maintenance"
+  override val maintOk = "OK"
+  override val maintDueSoon = "DUE SOON"
+  override val maintOverdue = "OVERDUE"
+  override val maintLogService = "Log Service"
+  override val maintOilChange = "Oil Change"
+  override val maintTireRotation = "Tire Rotation"
+  override val maintAirFilter = "Air Filter"
+  override val maintBrakeCheck = "Brake Check"
+  override val maintCustomService = "Custom Service"
+  override val maintLeftSuffix = "left"
+  override val maintOverdueSuffix = "overdue"
+  override val maintInterval = "Interval"
+  override val maintAddReminder = "+ Add Reminder"
+  override val maintServiceName = "Service Name"
+  override val maintEvery = "Every"
+  override val maintAllGood = "All reminders up to date"
+  override val modPhoneQuickDialSub = "One-tap favorite contacts & active Bluetooth call controls"
+  override val modDriveSessionSub = "Moving vs idle split timer and rest-break fatigue alert"
+  override val modMotionSub = "Pitch/roll tilt gauge and live lateral/longitudinal G-meter"
+  override val modMaintSub = "Offline odometer countdowns for oil, tires & service"
+  override val extMaintSub = "Manage vehicle service reminders and intervals"
 }
 
 val LocalAppStrings = staticCompositionLocalOf<AppStrings> { EnglishStrings }

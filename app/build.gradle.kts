@@ -22,8 +22,8 @@ android {
     applicationId = "com.drivedash.launcher"
     minSdk = 26
     targetSdk = 35
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 3
+    versionName = "1.2"
   }
 
   signingConfigs {
@@ -89,6 +89,8 @@ dependencies {
   implementation(project(":feature:mp3"))
   implementation(project(":feature:radio"))
   implementation(project(":feature:phone"))
+  implementation(project(":feature:inclinometer"))
+  implementation(project(":feature:maintenance"))
 
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)

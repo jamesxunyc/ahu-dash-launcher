@@ -151,12 +151,6 @@ private fun GpsStatusCard(
     else -> colors.danger
   }
 
-  val satValue = when {
-    satsUsed != null && satsInView != null -> "$satsUsed/$satsInView"
-    satsInView != null -> "0/$satsInView"
-    else -> "--"
-  }
-
   val accuracyValue = if (accuracyMeters != null) {
     val converted = UnitConversions.metersToDisplayAltitude(accuracyMeters.toDouble(), unit)
     if (unit == com.drivedash.launcher.core.contracts.UnitSystem.IMPERIAL) {
@@ -189,12 +183,11 @@ private fun GpsStatusCard(
     modifier = modifier,
   ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-      val useSingleRow = maxWidth >= 520.dp && maxHeight < 185.dp
+      val useSingleRow = maxWidth >= 390.dp
       val isCompactHeight = maxHeight < 190.dp
       val valueFontSize = if (isCompactHeight) 18.sp else 21.sp
       val barHeight = if (isCompactHeight) 34.dp else 38.dp
       val tileSpacing = if (isCompactHeight) 6.dp else 8.dp
-      val satColor = if (satsUsed != null && satsUsed >= 4) signalColor else colors.textPrimary
       val fixAgeColor = if (fixAgeText == strings.live) signalColor else colors.textPrimary
 
       Column(
@@ -259,16 +252,6 @@ private fun GpsStatusCard(
             horizontalArrangement = Arrangement.spacedBy(tileSpacing),
           ) {
             GpsStatTile(
-              label = strings.gpsSatellites,
-              value = satValue,
-              valueColor = satColor,
-              valueFontSize = valueFontSize,
-              compact = isCompactHeight,
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            )
-            GpsStatTile(
               label = strings.gpsAccuracy,
               value = accuracyValue,
               unit = if (accuracyMeters != null) accuracyUnit else null,
@@ -285,7 +268,7 @@ private fun GpsStatusCard(
               valueFontSize = valueFontSize,
               compact = isCompactHeight,
               modifier = Modifier
-                .weight(1f)
+                .weight(0.9f)
                 .fillMaxHeight(),
             )
             GpsStatTile(
@@ -294,7 +277,7 @@ private fun GpsStatusCard(
               valueFontSize = valueFontSize,
               compact = isCompactHeight,
               modifier = Modifier
-                .weight(1.1f)
+                .weight(1.2f)
                 .fillMaxHeight(),
             )
           }
@@ -312,16 +295,6 @@ private fun GpsStatusCard(
               horizontalArrangement = Arrangement.spacedBy(tileSpacing),
             ) {
               GpsStatTile(
-                label = strings.gpsSatellites,
-                value = satValue,
-                valueColor = satColor,
-                valueFontSize = valueFontSize,
-                compact = isCompactHeight,
-                modifier = Modifier
-                  .weight(1f)
-                  .fillMaxHeight(),
-              )
-              GpsStatTile(
                 label = strings.gpsAccuracy,
                 value = accuracyValue,
                 unit = if (accuracyMeters != null) accuracyUnit else null,
@@ -331,13 +304,6 @@ private fun GpsStatusCard(
                   .weight(1f)
                   .fillMaxHeight(),
               )
-            }
-            Row(
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(tileSpacing),
-            ) {
               GpsStatTile(
                 label = strings.gpsFixAge,
                 value = fixAgeText,
@@ -348,16 +314,16 @@ private fun GpsStatusCard(
                   .weight(1f)
                   .fillMaxHeight(),
               )
-              GpsStatTile(
-                label = strings.gpsSource,
-                value = gps.providerName,
-                valueFontSize = valueFontSize,
-                compact = isCompactHeight,
-                modifier = Modifier
-                  .weight(1f)
-                  .fillMaxHeight(),
-              )
             }
+            GpsStatTile(
+              label = strings.gpsSource,
+              value = gps.providerName,
+              valueFontSize = valueFontSize,
+              compact = isCompactHeight,
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            )
           }
         }
 

@@ -22,6 +22,7 @@ import com.drivedash.launcher.core.contracts.WidgetSizePreset
 import com.drivedash.launcher.core.contracts.WidgetSlot
 import com.drivedash.launcher.core.data.AmbientLightState
 import com.drivedash.launcher.core.data.InstalledApp
+import com.drivedash.launcher.core.data.SystemConnectivityState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +45,7 @@ data class LauncherUiState(
   val hasLocationPermission: Boolean = false,
   val isEditingLayout: Boolean = false,
   val ambientLight: AmbientLightState = AmbientLightState(),
+  val connectivity: SystemConnectivityState = SystemConnectivityState(),
   val lastKnownCoords: Pair<Double, Double>? = null,
 )
 
@@ -67,10 +69,11 @@ class LauncherViewModel(
       locationGranted,
       editingLayout,
       container.ambientLightMonitor.state,
-    ) { overlay, hasLocation, isEditing, ambientLight ->
-      Pair(Pair(overlay, hasLocation), Pair(isEditing, ambientLight))
+      container.connectivityMonitor.state,
+    ) { overlay, hasLocation, isEditing, ambientLight, connectivity ->
+      Triple(Pair(overlay, hasLocation), Pair(isEditing, ambientLight), connectivity)
     },
-  ) { (telemetry, settings, apps), (overlayLoc, editLight) ->
+  ) { (telemetry, settings, apps), (overlayLoc, editLight, connectivity) ->
     val (overlay, hasLocation) = overlayLoc
     val (isEditing, ambientLight) = editLight
     LauncherUiState(
@@ -81,6 +84,7 @@ class LauncherViewModel(
       hasLocationPermission = hasLocation,
       isEditingLayout = isEditing,
       ambientLight = ambientLight,
+      connectivity = connectivity,
       lastKnownCoords = container.settingsRepository.loadLastCoordinates(),
     )
   }.stateIn(
@@ -94,6 +98,7 @@ class LauncherViewModel(
       hasLocationPermission = locationGranted.value,
       isEditingLayout = editingLayout.value,
       ambientLight = container.ambientLightMonitor.state.value,
+      connectivity = container.connectivityMonitor.state.value,
       lastKnownCoords = container.settingsRepository.loadLastCoordinates(),
     ),
   )
@@ -104,12 +109,17 @@ class LauncherViewModel(
     onRefreshWeather = { container.telemetryBus.refreshWeather() },
     onToggleDemoMode = { enabled -> setDemoMode(enabled) },
     onOpenExtension = { extensionId -> openExtension(extensionId) },
+    onResetDriveSession = { container.telemetryBus.resetDriveSession() },
+    onCycleFatigueThreshold = { container.telemetryBus.cycleFatigueThreshold() },
+    onCalibrateInclinometer = { container.telemetryBus.calibrateInclinometer() },
+    onResetPeakG = { container.telemetryBus.resetPeakG() },
   )
 
   fun onStart() {
     locationGranted.value = container.telemetryBus.hasLocationPermission()
     container.telemetryBus.start()
     container.ambientLightMonitor.onActivityStart()
+    container.connectivityMonitor.start()
     container.obd2Adapter.start()
     container.phoneController.start()
     container.localMediaPlayer.refreshPermissionAndScan()
@@ -118,6 +128,7 @@ class LauncherViewModel(
 
   fun onStop() {
     container.ambientLightMonitor.onActivityStop()
+    container.connectivityMonitor.stop()
     container.telemetryBus.stop()
   }
 
@@ -141,6 +152,7 @@ class LauncherViewModel(
   fun onBluetoothPermissionResult() {
     container.obd2Adapter.onPermissionChanged()
     container.phoneController.refreshState()
+    container.connectivityMonitor.refresh()
   }
 
   fun onMediaAudioPermissionResult() {
@@ -318,6 +330,10 @@ class LauncherViewModel(
 
   fun setUseGpsTime(enabled: Boolean) {
     container.settingsRepository.setUseGpsTime(enabled)
+  }
+
+  fun setFatigueThresholdMinutes(minutes: Int) {
+    container.telemetryBus.setFatigueThresholdMinutes(minutes)
   }
 
   fun setCompassStyle(style: CompassStyle) {

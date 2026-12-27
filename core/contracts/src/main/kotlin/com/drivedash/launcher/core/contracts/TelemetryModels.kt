@@ -158,10 +158,44 @@ data class GpsStatusTelemetry(
   val longitude: Double? = null,
 )
 
+data class DriveSessionTelemetry(
+  val movingMs: Long = 0L,
+  val idleMs: Long = 0L,
+  val fatigueThresholdMinutes: Int = 120,
+  val isMoving: Boolean = false,
+) {
+  val totalMs: Long get() = movingMs + idleMs
+
+  val movingPercent: Int
+    get() = if (totalMs > 0L) ((movingMs * 100.0) / totalMs.toDouble()).roundToInt().coerceIn(0, 100) else 0
+
+  val fatigueFraction: Float
+    get() {
+      if (fatigueThresholdMinutes <= 0) return 0f
+      val thresholdMs = fatigueThresholdMinutes * 60_000f
+      return (totalMs / thresholdMs).coerceIn(0f, 1f)
+    }
+
+  val isRestRecommended: Boolean
+    get() = fatigueThresholdMinutes > 0 && totalMs >= fatigueThresholdMinutes * 60_000L
+}
+
+data class MotionDynamicsTelemetry(
+  val pitchDegrees: Float = 0f,
+  val rollDegrees: Float = 0f,
+  val lateralG: Float = 0f,
+  val longitudinalG: Float = 0f,
+  val peakG: Float = 0f,
+  val hasSensor: Boolean = false,
+  val isSimulated: Boolean = false,
+)
+
 data class TelemetrySnapshot(
   val speed: SpeedTelemetry = SpeedTelemetry(),
   val trip: TripTelemetry = TripTelemetry(),
+  val driveSession: DriveSessionTelemetry = DriveSessionTelemetry(),
   val compass: CompassTelemetry = CompassTelemetry(),
+  val motion: MotionDynamicsTelemetry = MotionDynamicsTelemetry(),
   val weather: WeatherTelemetry = WeatherTelemetry(),
   val obd2: Obd2Telemetry = Obd2Telemetry(),
   val gpsStatus: GpsStatusTelemetry = GpsStatusTelemetry(),

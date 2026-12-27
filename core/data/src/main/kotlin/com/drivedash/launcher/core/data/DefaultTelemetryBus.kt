@@ -4,6 +4,7 @@ import android.content.Context
 import com.drivedash.launcher.core.contracts.CompassTelemetry
 import com.drivedash.launcher.core.contracts.GpsFixState
 import com.drivedash.launcher.core.contracts.GpsStatusTelemetry
+import com.drivedash.launcher.core.contracts.MotionDynamicsTelemetry
 import com.drivedash.launcher.core.contracts.Obd2ConnectionState
 import com.drivedash.launcher.core.contracts.Obd2Telemetry
 import com.drivedash.launcher.core.contracts.SpeedTelemetry
@@ -34,10 +35,14 @@ class DefaultTelemetryBus(
   private val tripEngine = TripTrackerEngine().apply {
     restore(settingsRepository.loadTripTelemetry())
   }
+  private val driveSessionEngine = DriveSessionEngine(
+    initialThresholdMinutes = settingsRepository.loadFatigueThresholdMinutes(),
+  )
 
   private val _snapshot = MutableStateFlow(
     TelemetrySnapshot(
       trip = tripEngine.currentState(),
+      driveSession = driveSessionEngine.currentState(),
       weather = weatherRepository.weather.value,
       obd2 = Obd2Telemetry(connectionState = Obd2ConnectionState.READY_STUB),
       demoModeEnabled = settingsRepository.settings.value.demoModeEnabled,
@@ -59,6 +64,12 @@ class DefaultTelemetryBus(
     onGpsStatusUpdate = { status -> handleGpsStatus(status) },
   )
 
+  private val motionMonitor = MotionDynamicsMonitor(
+    context = context,
+    settingsRepository = settingsRepository,
+    onUpdate = { motion -> handleMotionUpdate(motion) },
+  )
+
   private val simulatorSource = SimulatedTelemetrySource(
     scope = scope,
     onTick = { tick -> handleSimulatedTick(tick) },
@@ -69,6 +80,7 @@ class DefaultTelemetryBus(
   fun start() {
     if (started) return
     started = true
+    motionMonitor.start()
     weatherJob = scope.launch {
       weatherRepository.weather.collect { w ->
         if (!demoModeActive || w.temperatureCelsius != null) {
@@ -82,6 +94,7 @@ class DefaultTelemetryBus(
   fun stop() {
     if (!started) return
     started = false
+    motionMonitor.stop()
     gpsSource.stop()
     simulatorSource.stop()
     weatherJob?.cancel()
@@ -155,6 +168,31 @@ class DefaultTelemetryBus(
     _snapshot.update { it.copy(trip = updated) }
   }
 
+  fun resetDriveSession() {
+    val updated = driveSessionEngine.reset()
+    _snapshot.update { it.copy(driveSession = updated) }
+  }
+
+  fun cycleFatigueThreshold() {
+    val updated = driveSessionEngine.cycleFatigueThreshold()
+    settingsRepository.saveFatigueThresholdMinutes(updated.fatigueThresholdMinutes)
+    _snapshot.update { it.copy(driveSession = updated) }
+  }
+
+  fun setFatigueThresholdMinutes(minutes: Int) {
+    val updated = driveSessionEngine.setFatigueThresholdMinutes(minutes)
+    settingsRepository.saveFatigueThresholdMinutes(updated.fatigueThresholdMinutes)
+    _snapshot.update { it.copy(driveSession = updated) }
+  }
+
+  fun calibrateInclinometer() {
+    motionMonitor.calibrateZero()
+  }
+
+  fun resetPeakG() {
+    motionMonitor.resetPeakG()
+  }
+
   fun refreshWeather() {
     weatherRepository.refreshNow()
   }
@@ -185,6 +223,10 @@ class DefaultTelemetryBus(
       deltaDistanceMeters = sample.deltaDistanceMeters,
       deltaTimeMs = sample.deltaTimeMs,
       accuracyMeters = sample.accuracyMeters,
+    )
+    val updatedSession = driveSessionEngine.recordSample(
+      speedMps = sample.speedMps,
+      deltaTimeMs = sample.deltaTimeMs,
     )
     maybePersistTrip(sample.timestampMs)
     sessionMaxSpeedMps = max(sessionMaxSpeedMps, sample.speedMps)
@@ -219,6 +261,7 @@ class DefaultTelemetryBus(
           timestampMs = sample.timestampMs,
         ),
         trip = updatedTrip,
+        driveSession = updatedSession,
         compass = compass,
         latitude = sample.latitude,
         longitude = sample.longitude,
@@ -241,6 +284,13 @@ class DefaultTelemetryBus(
     }
   }
 
+  private fun handleMotionUpdate(motion: MotionDynamicsTelemetry) {
+    if (demoModeActive) return
+    _snapshot.update { current ->
+      current.copy(motion = motion)
+    }
+  }
+
   private fun handleSimulatedTick(tick: SimulatedTick) {
     if (!demoModeActive) return
     val updatedTrip = tripEngine.recordSample(
@@ -248,6 +298,10 @@ class DefaultTelemetryBus(
       deltaDistanceMeters = tick.deltaDistanceMeters,
       deltaTimeMs = tick.deltaTimeMs,
       accuracyMeters = null,
+    )
+    val updatedSession = driveSessionEngine.recordSample(
+      speedMps = tick.speedMps,
+      deltaTimeMs = tick.deltaTimeMs,
     )
     maybePersistTrip(tick.timestampMs)
     sessionMaxSpeedMps = max(sessionMaxSpeedMps, tick.speedMps)
@@ -268,7 +322,9 @@ class DefaultTelemetryBus(
           timestampMs = tick.timestampMs,
         ),
         trip = updatedTrip,
+        driveSession = updatedSession,
         compass = tick.compass,
+        motion = tick.motion,
         obd2 = tick.obd2,
         gpsStatus = tick.gpsStatus,
         weather = weather,

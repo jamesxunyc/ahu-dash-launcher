@@ -1,6 +1,6 @@
 # AHU Dash Launcher
 
-**Current Version:** `v1.1` (`versionCode = 2`, `versionName = "1.1"`)
+**Current Version:** `v1.2` (`versionCode = 3`, `versionName = "1.2"`)
 
 **AHU Dash Launcher** is an extensible, landscape-first Android Home Launcher (`com.drivedash.launcher`) built for dashboard-mounted tablets and Android OS car head units.
 
@@ -14,7 +14,7 @@
 
 ---
 
-## Key Features (`v1.1`)
+## Key Features (`v1.2`)
 
 - **Real-Time GPS Speedometer (`:feature:speedometer`)** — Animated 240° radial gauge with multi-stop gradient sweep, glowing tip orb, numeric scale ticks, ultra-large tabular digits, MPH / KM/H toggle, average speed, max speed, and GPS accuracy.
 - **Trip & Distance Tracker (`:feature:trip`)** — Simultaneous Trip A & Trip B counters, persistent total odometer, drive time (`HH:MM:SS`), average speed, and two-tap safety reset.
@@ -24,7 +24,10 @@
 - **Bluetooth ELM327 OBD2 (`:feature:obd2`)** — Real SPP/RFCOMM ELM327 adapter pairing, auto-reconnect, live Mode 01 PIDs (RPM, speed, coolant temp, throttle, engine load, fuel level, battery voltage `ATRV`), and Mode 03/04 DTC fault-code scanner & clearer.
 - **Local MP3 / USB Audio Player (`:feature:mp3`)** — Scans device/USB audio via `MediaStore`, plays local tracks with audio-focus management, large driver-safe transport controls, live scrubber, folder filter chips, shuffle, repeat modes, and a matching **Music Player** now-playing dashboard card.
 - **FM / AM / DAB & Stream Radio Tuner (`:feature:radio`)** — Frequency dial with step/seek tuning and 6 persistent presets per band (broadcasts `com.drivedash.launcher.ACTION_RADIO_TUNE` for MCU tuner bridges), live internet `STREAM` playback with curated public stations and custom stream URLs, plus a matching **FM / Radio** now-playing dashboard card.
-- **Hands-Free Bluetooth Phone (`:feature:phone`)** — Bluetooth HFP headset status monitoring, large driver-safe keypad, active call timer with Mute/Speaker/Answer/Hang Up controls, persistent Quick-Dial Favorites, and `CallLog` recent calls.
+- **Hands-Free Bluetooth Phone (`:feature:phone`)** — Bluetooth HFP headset status monitoring, large driver-safe keypad, active call timer with Mute/Speaker/Answer/Hang Up controls, persistent Quick-Dial Favorites, `CallLog` recent calls, and a matching **Phone Quick-Dial** dashboard card.
+- **Drive Time & Fatigue / Idle Tracker (`:feature:trip`)** — Tracks continuous driving session time split into **Moving** vs. **Idle/Stopped** with an active percentage readout and a configurable rest-break alert (`1h` / `1.5h` / `2h` / `3h` / `Off`).
+- **Inclinometer & G-Force Meter (`:feature:inclinometer`)** — Offline accelerometer-powered **G-Force** bull's-eye meter (lateral/longitudinal + peak G reset) and switchable **Pitch/Roll Tilt** horizon dial with one-tap zero level calibration.
+- **Maintenance & Service Reminders (`:feature:maintenance`)** — Offline odometer-linked service countdowns (Oil Change, Tire Rotation, Air Filter, plus custom reminders) with `OK` / `DUE SOON` / `OVERDUE` status bars and a full service log & interval manager.
 - **Resizable Cockpit Layout & Auto-Fill** — Tap **Layout** in the top status strip (or **Settings → Dashboard Layout & Sizing**) to cycle speedometer width (`32%` / `40%` / `48%`), resize widgets (`Half` / `Wide` / `Tall` / `Large`), reorder cards (`▲` / `▼`), and automatically stretch lone widgets to fill empty grid spaces.
 - **Custom Dock App Buttons & Sizing** — Configure buttons in **Settings → Custom Dock Buttons** pointing to any installed app or custom package ID with your own short label and icon style (edit, reorder, or remove there with no `+` clutter in the dock). Adjust **Button Size** (`Small` / `Medium` / `Large` / `XL`), **Text Size** (`11–17 sp`), or disable labels for larger icon-only dock buttons.
 - **Dark, Daylight & Auto Cockpit Themes + Driving Simulator** — Defaults to **Auto** mode supporting **Sunrise / Sunset** (default, offline GPS solar math with fallback), **System / Headlights** (Android night mode), or **Ambient Light Sensor** (with anti-flicker hysteresis), alongside OLED dark and crisp shaded Daylight modes, plus a built-in Driving Simulator whose dock button can be hidden in Settings.
@@ -43,14 +46,16 @@ AHU Dash Launcher/
 │   └── data/                # TripTrackerEngine, OpenMeteoClient, WeatherRepository, GPS/GNSS & Simulator sources, SharedPreferences
 └── feature/
     ├── speedometer/         # HERO_PRIMARY speed gauge module
-    ├── trip/                # Trip A/B & odometer module
+    ├── trip/                # Trip A/B, odometer & Drive Session fatigue/idle tracker
     ├── weather/             # Open-Meteo local weather module
     ├── gps/                 # GNSS satellite lock, signal bars & fix diagnostics module
     ├── compass/             # Round compass / horizontal heading tape & altitude module
+    ├── inclinometer/        # Pitch/roll tilt dial & lateral/longitudinal G-Force meter
+    ├── maintenance/         # Offline odometer-linked service & maintenance reminders
     ├── obd2/                # Real Bluetooth ELM327 OBD2 driver, PID parser, dashboard card & DTC scanner
     ├── mp3/                 # Local / USB MediaStore audio player & queue engine
     ├── radio/               # FM / AM / DAB tuner + live internet radio streaming
-    └── phone/               # Bluetooth HFP & telephony hands-free dialer, favorites & recents
+    └── phone/               # Bluetooth HFP dialer, Quick-Dial card, favorites & recents
 ```
 
 ---
@@ -82,6 +87,15 @@ Remaining roadmap items and follow-up enhancements are tracked in **[pending.md]
 ---
 
 ## Changelog
+
+### `v1.2`
+- Added **Maintenance & Service Reminders** (`:feature:maintenance`): offline odometer-linked countdowns (Oil Change, Tire Rotation, Air Filter, plus custom items), `OK`/`DUE SOON`/`OVERDUE` progress bars, and a full service log & interval manager.
+- Added **Hands-Free Phone Quick-Dial Card** (`:feature:phone`): dashboard widget with up to 4 one-tap Favorite contacts when idle and Answer/Mute/Hang Up call controls during active/incoming calls.
+- Added **Inclinometer & G-Force Meter** (`:feature:inclinometer`): accelerometer-powered G-Force bull's-eye meter with peak G reset and switchable Pitch/Roll tilt dial with zero calibration (plus Demo Mode simulation).
+- Added **Drive Time & Fatigue / Idle Tracker** (`:feature:trip`): continuous session timer splitting Moving vs Idle/Stopped time with a configurable rest-break alert.
+- Localized all 4 new widgets across all 8 supported languages.
+- Added live Android **Wi-Fi & Bluetooth** quick status icons in the top status bar between GPS status and the unit toggle.
+- Streamlined default widgets to **Speedometer**, **Trip Tracker**, **Drive Session**, **GPS Status**, and **Compass**; moved Drive Session break-hours configuration into Settings with a clickable in-card **Break** quick-cycle chip; removed the duplicate Satellites box from GPS Status.
 
 ### `v1.1`
 - Implemented **Bluetooth ELM327 OBD2** (`:feature:obd2`): paired adapter discovery, auto-connect, real-time Mode 01 PIDs, battery voltage (`ATRV`), and Mode 03/04 DTC scan/clear.
