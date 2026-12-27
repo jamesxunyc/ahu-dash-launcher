@@ -12,6 +12,14 @@
 
 > **Strict Non-Navigation Design:** AHU Dash Launcher intentionally includes **no maps, no routing, and no turn-by-turn navigation**. GPS is used exclusively for live speed, trip distance/odometer, compass bearing, altitude, GPS signal diagnostics, optional satellite date/time sync, offline sunrise/sunset calculation, and querying local weather from the keyless Open-Meteo API when online.
 
+## Screenshots
+
+### Dark Mode
+![AHU Dash Launcher — Dark Mode](docs/screenshots/dashboard-dark.png)
+
+### Daylight Mode
+![AHU Dash Launcher — Daylight Mode](docs/screenshots/dashboard-daylight.png)
+
 ---
 
 ## Key Features (`v1.2`)
