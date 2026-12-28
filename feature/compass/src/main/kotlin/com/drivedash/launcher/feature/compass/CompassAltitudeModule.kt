@@ -406,7 +406,8 @@ private fun RoundCompassDial(
   val bezelTop = colors.borderHighlight
   val bezelBottom = colors.border
   val northColor = colors.danger
-  val northDarkColor = lerp(colors.danger, Color.Black, 0.25f)
+  val headingColor = colors.primary
+  val headingDarkColor = lerp(colors.primary, Color.Black, 0.25f)
   val southLightColor = if (colors.isDark) Color(0xFFE2E8F0) else Color(0xFF94A3B8)
   val southDarkColor = if (colors.isDark) Color(0xFF64748B) else Color(0xFF475569)
   val primaryLabelColor = colors.textPrimary.toArgb()
@@ -457,61 +458,63 @@ private fun RoundCompassDial(
       style = Stroke(width = (radius * 0.014f).coerceAtLeast(1f)),
     )
 
-    // Degree tick marks around the inner bezel
-    val tickStep = if (radius >= 75f) 5 else 15
-    var deg = 0
-    while (deg < 360) {
-      val rad = ((deg - 90f) * PI / 180.0)
-      val cosA = cos(rad).toFloat()
-      val sinA = sin(rad).toFloat()
-      val isCardinal = deg % 90 == 0
-      val isInterCardinal = deg % 45 == 0
-      val isMedium = deg % 15 == 0
-      val outerR = innerRingRadius
-      val innerR = when {
-        isCardinal -> outerR - radius * 0.12f
-        isInterCardinal -> outerR - radius * 0.085f
-        isMedium -> outerR - radius * 0.06f
-        else -> outerR - radius * 0.036f
+    // Rotating compass rose: ticks and 4-point star rotate opposite the vehicle heading (-bearing)
+    rotate(degrees = CompassUtils.headingUpDialRotation(bearingDegrees), pivot = center) {
+      val tickStep = if (radius >= 75f) 5 else 15
+      var deg = 0
+      while (deg < 360) {
+        val rad = ((deg - 90f) * PI / 180.0)
+        val cosA = cos(rad).toFloat()
+        val sinA = sin(rad).toFloat()
+        val isCardinal = deg % 90 == 0
+        val isInterCardinal = deg % 45 == 0
+        val isMedium = deg % 15 == 0
+        val outerR = innerRingRadius
+        val innerR = when {
+          isCardinal -> outerR - radius * 0.12f
+          isInterCardinal -> outerR - radius * 0.085f
+          isMedium -> outerR - radius * 0.06f
+          else -> outerR - radius * 0.036f
+        }
+        val tickColor = when {
+          deg == 0 -> northColor
+          isCardinal -> tickColorMajor
+          else -> tickColorMinor
+        }
+        val strokeW = when {
+          isCardinal -> (radius * 0.03f).coerceIn(2f, 4.5f)
+          isInterCardinal -> (radius * 0.02f).coerceIn(1.5f, 3f)
+          isMedium -> (radius * 0.015f).coerceIn(1.2f, 2.2f)
+          else -> (radius * 0.01f).coerceIn(0.9f, 1.6f)
+        }
+        drawLine(
+          color = tickColor,
+          start = Offset(center.x + cosA * innerR, center.y + sinA * innerR),
+          end = Offset(center.x + cosA * outerR, center.y + sinA * outerR),
+          strokeWidth = strokeW,
+          cap = StrokeCap.Round,
+        )
+        deg += tickStep
       }
-      val tickColor = when {
-        deg == 0 -> northColor
-        isCardinal -> tickColorMajor
-        else -> tickColorMinor
+
+      // Subtle decorative 4-point compass star in the dial center
+      val starOuter = radius * 0.42f
+      val starInner = radius * 0.10f
+      val starPath = Path().apply {
+        moveTo(center.x, center.y - starOuter)
+        lineTo(center.x + starInner, center.y - starInner)
+        lineTo(center.x + starOuter, center.y)
+        lineTo(center.x + starInner, center.y + starInner)
+        lineTo(center.x, center.y + starOuter)
+        lineTo(center.x - starInner, center.y + starInner)
+        lineTo(center.x - starOuter, center.y)
+        lineTo(center.x - starInner, center.y - starInner)
+        close()
       }
-      val strokeW = when {
-        isCardinal -> (radius * 0.03f).coerceIn(2f, 4.5f)
-        isInterCardinal -> (radius * 0.02f).coerceIn(1.5f, 3f)
-        isMedium -> (radius * 0.015f).coerceIn(1.2f, 2.2f)
-        else -> (radius * 0.01f).coerceIn(0.9f, 1.6f)
-      }
-      drawLine(
-        color = tickColor,
-        start = Offset(center.x + cosA * innerR, center.y + sinA * innerR),
-        end = Offset(center.x + cosA * outerR, center.y + sinA * outerR),
-        strokeWidth = strokeW,
-        cap = StrokeCap.Round,
-      )
-      deg += tickStep
+      drawPath(path = starPath, color = starColor)
     }
 
-    // Subtle decorative 4-point compass star in the dial center
-    val starOuter = radius * 0.42f
-    val starInner = radius * 0.10f
-    val starPath = Path().apply {
-      moveTo(center.x, center.y - starOuter)
-      lineTo(center.x + starInner, center.y - starInner)
-      lineTo(center.x + starOuter, center.y)
-      lineTo(center.x + starInner, center.y + starInner)
-      lineTo(center.x, center.y + starOuter)
-      lineTo(center.x - starInner, center.y + starInner)
-      lineTo(center.x - starOuter, center.y)
-      lineTo(center.x - starInner, center.y - starInner)
-      close()
-    }
-    drawPath(path = starPath, color = starColor)
-
-    // Fixed traditional cardinal labels (N at top, E right, S bottom, W left)
+    // Orbiting cardinal labels (kept upright so every direction stays easy to read)
     val labelRadius = radius * 0.62f
     cardinalPaint.textSize = (radius * 0.21f).coerceIn(14f, 38f)
     val cardinalBaselineOffset = -(cardinalPaint.descent() + cardinalPaint.ascent()) / 2f
@@ -522,7 +525,8 @@ private fun RoundCompassDial(
       "W" to 270f,
     )
     for ((label, angleDeg) in cardinals) {
-      val rad = ((angleDeg - 90f) * PI / 180.0)
+      val rotatedDeg = angleDeg - bearingDegrees
+      val rad = ((rotatedDeg - 90f) * PI / 180.0)
       val x = center.x + cos(rad).toFloat() * labelRadius
       val y = center.y + sin(rad).toFloat() * labelRadius + cardinalBaselineOffset
       cardinalPaint.color = if (label == "N") northLabelColor else primaryLabelColor
@@ -530,7 +534,7 @@ private fun RoundCompassDial(
     }
 
     if (radius >= 95f) {
-      val interRadius = radius * 0.64f
+      val interRadius = radius * 0.63f
       interCardinalPaint.textSize = (radius * 0.115f).coerceIn(10f, 20f)
       interCardinalPaint.color = mutedLabelColor
       val interBaselineOffset = -(interCardinalPaint.descent() + interCardinalPaint.ascent()) / 2f
@@ -541,65 +545,63 @@ private fun RoundCompassDial(
         "NW" to 315f,
       )
       for ((label, angleDeg) in interCardinals) {
-        val rad = ((angleDeg - 90f) * PI / 180.0)
+        val rotatedDeg = angleDeg - bearingDegrees
+        val rad = ((rotatedDeg - 90f) * PI / 180.0)
         val x = center.x + cos(rad).toFloat() * interRadius
         val y = center.y + sin(rad).toFloat() * interRadius + interBaselineOffset
         drawContext.canvas.nativeCanvas.drawText(label, x, y, interCardinalPaint)
       }
     }
 
-    // Rotating two-tone 3D-faceted diamond magnetic needle + outer bezel heading pip
-    rotate(degrees = bearingDegrees, pivot = center) {
-      val tipLen = radius * 0.72f
-      val halfWidth = radius * 0.105f
-
-      // North / Heading pointer (left + right facets for metallic sheen)
-      val northLeft = Path().apply {
-        moveTo(center.x, center.y - tipLen)
-        lineTo(center.x - halfWidth, center.y)
-        lineTo(center.x, center.y)
-        close()
-      }
-      val northRight = Path().apply {
-        moveTo(center.x, center.y - tipLen)
-        lineTo(center.x + halfWidth, center.y)
-        lineTo(center.x, center.y)
-        close()
-      }
-      drawPath(path = northLeft, color = northColor.copy(alpha = needleAlpha))
-      drawPath(path = northRight, color = northDarkColor.copy(alpha = needleAlpha))
-
-      // South / Tail pointer (silver + slate facets)
-      val southLeft = Path().apply {
-        moveTo(center.x, center.y + tipLen * 0.88f)
-        lineTo(center.x - halfWidth, center.y)
-        lineTo(center.x, center.y)
-        close()
-      }
-      val southRight = Path().apply {
-        moveTo(center.x, center.y + tipLen * 0.88f)
-        lineTo(center.x + halfWidth, center.y)
-        lineTo(center.x, center.y)
-        close()
-      }
-      drawPath(path = southLeft, color = southLightColor.copy(alpha = needleAlpha))
-      drawPath(path = southRight, color = southDarkColor.copy(alpha = needleAlpha))
-
-      // Crimson heading pip on the outer bezel ring
-      val pipBaseY = center.y - radius + bezelWidth * 0.1f
-      val pipHeight = (bezelWidth * 1.45f).coerceIn(6f, 14f)
-      val pipHalfW = pipHeight * 0.55f
-      val bezelPip = Path().apply {
-        moveTo(center.x, pipBaseY + pipHeight)
-        lineTo(center.x - pipHalfW, pipBaseY)
-        lineTo(center.x + pipHalfW, pipBaseY)
-        close()
-      }
-      drawPath(path = bezelPip, color = northColor.copy(alpha = needleAlpha))
+    // Fixed heading-up indicator pointing straight UP (12 o'clock)
+    val pipBaseY = center.y - radius + bezelWidth * 0.1f
+    val pipHeight = (bezelWidth * 1.45f).coerceIn(6f, 14f)
+    val pipHalfW = pipHeight * 0.55f
+    val bezelPip = Path().apply {
+      moveTo(center.x, pipBaseY + pipHeight)
+      lineTo(center.x - pipHalfW, pipBaseY)
+      lineTo(center.x + pipHalfW, pipBaseY)
+      close()
     }
+    drawPath(path = bezelPip, color = headingColor.copy(alpha = needleAlpha))
+
+    // Fixed upward-pointing center forward pointer (kept inside label ring so it never overlaps text)
+    val tipLen = radius * 0.44f
+    val tailLen = radius * 0.34f
+    val halfWidth = radius * 0.115f
+
+    val frontLeft = Path().apply {
+      moveTo(center.x, center.y - tipLen)
+      lineTo(center.x - halfWidth, center.y)
+      lineTo(center.x, center.y)
+      close()
+    }
+    val frontRight = Path().apply {
+      moveTo(center.x, center.y - tipLen)
+      lineTo(center.x + halfWidth, center.y)
+      lineTo(center.x, center.y)
+      close()
+    }
+    drawPath(path = frontLeft, color = headingColor.copy(alpha = needleAlpha))
+    drawPath(path = frontRight, color = headingDarkColor.copy(alpha = needleAlpha))
+
+    val rearLeft = Path().apply {
+      moveTo(center.x, center.y + tailLen)
+      lineTo(center.x - halfWidth, center.y)
+      lineTo(center.x, center.y)
+      close()
+    }
+    val rearRight = Path().apply {
+      moveTo(center.x, center.y + tailLen)
+      lineTo(center.x + halfWidth, center.y)
+      lineTo(center.x, center.y)
+      close()
+    }
+    drawPath(path = rearLeft, color = southLightColor.copy(alpha = needleAlpha))
+    drawPath(path = rearRight, color = southDarkColor.copy(alpha = needleAlpha))
 
     // Center metallic pivot cap
-    val capOuterR = (radius * 0.115f).coerceIn(6f, 16f)
+    val capOuterR = (radius * 0.105f).coerceIn(5.5f, 14f)
     val capInnerR = capOuterR * 0.55f
     drawCircle(
       color = if (colors.isDark) Color(0xFF334155) else Color(0xFFCBD5E1),

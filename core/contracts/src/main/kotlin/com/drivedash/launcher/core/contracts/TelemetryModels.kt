@@ -85,6 +85,11 @@ object CompassUtils {
   fun accumulateShortestAngle(currentContinuousDegrees: Float, targetDegrees: Float): Float {
     return currentContinuousDegrees + shortestAngleDelta(currentContinuousDegrees, targetDegrees)
   }
+
+  fun headingUpDialRotation(bearingDegrees: Float): Float = -bearingDegrees
+
+  fun headingUpLabelAngle(cardinalDegrees: Float, bearingDegrees: Float): Float =
+    normalizeDegrees(cardinalDegrees - bearingDegrees)
 }
 
 enum class WeatherCondition {

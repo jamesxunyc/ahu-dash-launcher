@@ -104,6 +104,7 @@ Remaining roadmap items and follow-up enhancements are tracked in **[pending.md]
 - Localized all 4 new widgets across all 8 supported languages.
 - Added live Android **Wi-Fi & Bluetooth** quick status icons in the top status bar between GPS status and the unit toggle.
 - Streamlined default widgets to **Speedometer**, **Trip Tracker**, **Drive Session**, **GPS Status**, and **Compass**; moved Drive Session break-hours configuration into Settings with a clickable in-card **Break** quick-cycle chip; removed the duplicate Satellites box from GPS Status.
+- Updated **Round Compass** to heading-up mode so the vehicle's forward direction always faces up while the compass rose rotates dynamically.
 
 ### `v1.1`
 - Implemented **Bluetooth ELM327 OBD2** (`:feature:obd2`): paired adapter discovery, auto-connect, real-time Mode 01 PIDs, battery voltage (`ATRV`), and Mode 03/04 DTC scan/clear.

@@ -50,6 +50,32 @@ class UnitConversionsTest {
   }
 
   @Test
+  fun compassHeadingUpAngles_rotateDialAndLabelsOppositeBearing() {
+    assertEquals(0f, CompassUtils.headingUpDialRotation(0f), 0.001f)
+    assertEquals(-90f, CompassUtils.headingUpDialRotation(90f), 0.001f)
+    assertEquals(-180f, CompassUtils.headingUpDialRotation(180f), 0.001f)
+    assertEquals(-270f, CompassUtils.headingUpDialRotation(270f), 0.001f)
+
+    // Heading 0° (N): N stays at top
+    assertEquals(0f, CompassUtils.headingUpLabelAngle(0f, 0f), 0.001f)
+    assertEquals(90f, CompassUtils.headingUpLabelAngle(90f, 0f), 0.001f)
+
+    // Heading 90° (E): E at top (0°), N at left (270°), S at right (90°), W at bottom (180°)
+    assertEquals(0f, CompassUtils.headingUpLabelAngle(90f, 90f), 0.001f)
+    assertEquals(270f, CompassUtils.headingUpLabelAngle(0f, 90f), 0.001f)
+    assertEquals(90f, CompassUtils.headingUpLabelAngle(180f, 90f), 0.001f)
+    assertEquals(180f, CompassUtils.headingUpLabelAngle(270f, 90f), 0.001f)
+
+    // Heading 180° (S): S at top (0°), N at bottom (180°)
+    assertEquals(0f, CompassUtils.headingUpLabelAngle(180f, 180f), 0.001f)
+    assertEquals(180f, CompassUtils.headingUpLabelAngle(0f, 180f), 0.001f)
+
+    // Heading 270° (W): W at top (0°), N at right (90°)
+    assertEquals(0f, CompassUtils.headingUpLabelAngle(270f, 270f), 0.001f)
+    assertEquals(90f, CompassUtils.headingUpLabelAngle(0f, 270f), 0.001f)
+  }
+
+  @Test
   fun formatDuration_formatsHoursMinutesSeconds() {
     assertEquals("00:00:00", UnitConversions.formatDuration(0L))
     assertEquals("01:02:03", UnitConversions.formatDuration(3_723_000L))
